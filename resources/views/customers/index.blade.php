@@ -1,0 +1,32 @@
+@extends('layouts.app')
+
+@section('title', 'Pelanggan')
+
+@section('content')
+    <h1>Pelanggan</h1>
+    <p><a href="{{ route('customers.create') }}" class="btn">+ Tambah Pelanggan</a></p>
+    <form method="GET" action="{{ route('customers.index') }}">
+        <label for="search">Cari nama atau komunitas</label>
+        <input name="search" id="search" value="{{ request('search') }}">
+        <button class="btn" type="submit">Cari</button>
+    </form>
+    <table>
+        <thead><tr><th>Nama</th><th>Instansi / Komunitas</th><th>Email</th><th>Telepon</th><th>Tier</th><th>Status</th><th>Aksi</th></tr></thead>
+        <tbody>
+        @forelse ($customers as $customer)
+            <tr>
+                <td>{{ $customer->nama }}</td><td>{{ $customer->instansi_komunitas }}</td><td>{{ $customer->email }}</td>
+                <td>{{ $customer->nomor_telepon }}</td><td>{{ ucfirst($customer->tier) }}</td><td>{{ ucfirst($customer->status) }}</td>
+                <td><a href="{{ route('customers.show', $customer) }}">Detail</a> | <a href="{{ route('customers.edit', $customer) }}">Edit</a>
+                    <form class="inline" action="{{ route('customers.destroy', $customer) }}" method="POST" onsubmit="return confirm('Hapus pelanggan ini?')">
+                        @csrf @method('DELETE') <button type="submit">Hapus</button>
+                    </form>
+                </td>
+            </tr>
+        @empty
+            <tr><td colspan="7">Belum ada pelanggan.</td></tr>
+        @endforelse
+        </tbody>
+    </table>
+    {{ $customers->withQueryString()->links() }}
+@endsection

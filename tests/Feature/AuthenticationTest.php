@@ -1,0 +1,163 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Category;
+use App\Models\Customer;
+use App\Models\Product;
+use App\Models\User;
+use Database\Seeders\UserSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
+
+class AuthenticationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_user_seeder_creates_demo_admin_and_petugas_accounts(): void
+    {
+        $this->seed(UserSeeder::class);
+
+        $this->assertDatabaseHas('users', [
+            'email' => 'admin@kyata.studio',
+            'name' => 'Yuki / Neo',
+            'role' => 'admin',
+        ]);
+        $this->assertDatabaseHas('users', [
+            'email' => 'petugas@kyata.studio',
+            'name' => 'Aila',
+            'role' => 'petugas',
+        ]);
+    }
+
+    public function test_guests_are_redirected_and_can_log_in_and_log_out(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'petugas@example.test',
+            'password' => 'password',
+            'role' => 'petugas',
+        ]);
+
+        $this->get(route('products.index'))
+            ->assertRedirect(route('login'));
+
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('Ingat saya');
+
+        $this->post(route('login'), [
+            'email' => $user->email,
+            'password' => 'invalid-password',
+        ])->assertSessionHasErrors(['email' => 'Email atau password salah.']);
+
+        $this->withSession(['url.intended' => null])->post(route('login'), [
+            'email' => $user->email,
+            'password' => 'password',
+            'remember' => '1',
+        ])->assertRedirect(route('dashboard'))
+            ->assertSessionHas('success');
+
+        $this->assertAuthenticatedAs($user);
+        $this->get(route('products.index'))
+            ->assertOk()
+            ->assertSee($user->name.' (Petugas)')
+            ->assertSee('Profil');
+
+        $this->post(route('logout'))
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('success');
+
+        $this->assertGuest();
+        $this->get(route('products.index'))->assertRedirect(route('login'));
+    }
+
+    public function test_only_admins_can_access_categories(): void
+    {
+        $petugas = User::factory()->create(['role' => 'petugas']);
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($petugas)
+            ->get(route('categories.index'))
+            ->assertForbidden();
+
+        $this->get(route('products.index'))
+            ->assertOk()
+            ->assertDontSee(route('categories.index'));
+
+        $this->actingAs($admin)
+            ->get(route('categories.index'))
+            ->assertOk()
+            ->assertSee(route('categories.index'));
+    }
+
+    public function test_order_uses_the_authenticated_user_instead_of_submitted_user_id(): void
+    {
+        $user = User::factory()->create(['role' => 'petugas']);
+        $customer = Customer::create([
+            'nama' => 'Pelanggan Uji',
+            'instansi_komunitas' => 'E2C',
+            'email' => 'anggota@example.test',
+            'nomor_telepon' => '08123456789',
+            'alamat' => 'Alamat Uji',
+            'tier' => 'komunitas',
+            'status' => 'aktif',
+        ]);
+        $category = Category::create(['nama_kategori' => 'Fiksi', 'deskripsi' => 'Kategori uji']);
+        $product = Product::create([
+            'kode_sku' => 'KYT-PIN-58',
+            'nama_produk' => 'Button Pin 58mm',
+            'varian' => 'Glossy',
+            'harga_satuan' => 12000,
+            'stok_bahan' => 5,
+            'category_id' => $category->id,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('orders.create'))
+            ->assertOk()
+            ->assertSee('Petugas: '.$user->name)
+            ->assertDontSee('name="user_id"');
+
+        $this->post(route('orders.store'), [
+            'customer_id' => $customer->id,
+            'tanggal_order' => today()->toDateString(),
+            'deadline_produksi' => today()->addWeek()->toDateString(),
+            'items' => [['product_id' => $product->id, 'jumlah' => 1]],
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('orders', [
+            'customer_id' => $customer->id,
+            'user_id' => $user->id,
+        ]);
+    }
+
+    public function test_user_can_change_password_from_profile_after_verifying_current_password(): void
+    {
+        $user = User::factory()->create([
+            'password' => 'old-password',
+            'role' => 'petugas',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('profile.show'))
+            ->assertOk()
+            ->assertSee($user->email)
+            ->assertSee('Ganti Password');
+
+        $this->post(route('profile.password.update'), [
+            'current_password' => 'incorrect',
+            'password' => 'new-password',
+            'password_confirmation' => 'new-password',
+        ])->assertSessionHasErrors('current_password');
+
+        $this->post(route('profile.password.update'), [
+            'current_password' => 'old-password',
+            'password' => 'new-password',
+            'password_confirmation' => 'new-password',
+        ])->assertRedirect(route('profile.show'))
+            ->assertSessionHas('success');
+
+        $this->assertTrue(Hash::check('new-password', $user->fresh()->password));
+    }
+}
