@@ -20,6 +20,19 @@
         </tr>
     </table>
 
+    <h2>Ganti Nama</h2>
+    <form action="{{ route('profile.name.update') }}" method="POST">
+        @csrf
+
+        <label for="name">Nama</label>
+        <input type="text" name="name" id="name" value="{{ old('name', $user->name) }}" maxlength="255" autocomplete="name" required>
+        @error('name')
+            <div class="error">{{ $message }}</div>
+        @enderror
+
+        <button type="submit" class="btn">Perbarui Nama</button>
+    </form>
+
     <h2>Ganti Password</h2>
     <form action="{{ route('profile.password.update') }}" method="POST">
         @csrf

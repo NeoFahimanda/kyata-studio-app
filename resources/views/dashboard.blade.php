@@ -4,7 +4,7 @@
 
 @section('content')
     <h1>Dashboard</h1>
-    <p>Ringkasan produksi dan penjualan Kyata Art Studio, diambil dari <code>GET /api/stats</code>.</p>
+    <p>Ringkasan dari <code>GET /api/stats</code>. Omzet bulan ini menjumlah order non-batal berdasarkan tanggal order.</p>
 
     @unless ($apiAvailable)
         <div class="alert-warning">API statistik tidak tersedia. Nilai sementara ditampilkan sebagai 0.</div>

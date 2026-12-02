@@ -23,7 +23,6 @@ class OrderController extends Controller
     {
         $validated = $request->validate([
             'customer_id' => 'required|integer|exists:customers,id',
-            'user_id' => 'required|integer|exists:users,id',
             'tanggal_order' => 'required|date',
             'deadline_produksi' => 'required|date|after_or_equal:tanggal_order',
             'items' => 'required|array|min:1',
@@ -32,11 +31,11 @@ class OrderController extends Controller
             'items.*.catatan_desain' => 'nullable|string|max:255',
         ]);
 
-        $order = DB::transaction(function () use ($validated) {
+        $order = DB::transaction(function () use ($validated, $request) {
             $order = Order::create([
                 'kode_order' => Order::generateCode(),
                 'customer_id' => $validated['customer_id'],
-                'user_id' => $validated['user_id'],
+                'user_id' => $request->user()->id,
                 'tanggal_order' => $validated['tanggal_order'],
                 'deadline_produksi' => $validated['deadline_produksi'],
                 'total_harga' => 0,

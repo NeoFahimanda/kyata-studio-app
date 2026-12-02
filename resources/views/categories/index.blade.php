@@ -23,13 +23,14 @@
                     <td>{{ $category['nama_kategori'] }}</td>
                     <td>{{ $category['deskripsi'] ?? '-' }}</td>
                     <td>
-                        <a href="{{ route('categories.edit', $category['id']) }}">Edit</a>
-                        |
-                        <form class="inline" action="{{ route('categories.destroy', $category['id']) }}" method="POST">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit">Hapus</button>
-                        </form>
+                        <div class="table-actions">
+                            <a class="btn btn-sm" href="{{ route('categories.edit', $category['id']) }}">Edit</a>
+                            <form class="inline" action="{{ route('categories.destroy', $category['id']) }}" method="POST" onsubmit="return confirm('Hapus kategori ini?')">
+                                @csrf
+                                @method('DELETE')
+                                <button class="btn btn-sm btn-danger" type="submit">Hapus</button>
+                            </form>
+                        </div>
                     </td>
                 </tr>
             @empty

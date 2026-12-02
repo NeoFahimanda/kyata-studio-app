@@ -2,60 +2,112 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#23365c">
     <title>@yield('title', 'Kyata Art Studio')</title>
     <style>
         * { box-sizing: border-box; }
-        body { font-family: sans-serif; margin: 0; color: #1f2937; }
-        body > nav { background: #1e3a8a; padding: 14px 40px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; }
-        body > nav .brand { color: #fff; font-weight: bold; font-size: 18px; }
-        body > nav ul { list-style: none; display: flex; gap: 20px; margin: 0; padding: 0; }
-        body > nav ul li a { color: #cbd5e1; text-decoration: none; padding: 6px 4px; }
-        body > nav ul li a.active { color: #fff; font-weight: bold; border-bottom: 2px solid #fff; }
-        body > nav .navbar-user { display: flex; align-items: center; gap: 12px; color: #cbd5e1; font-size: 14px; }
-        body > nav .navbar-user a { color: #cbd5e1; text-decoration: none; }
-        body > nav .navbar-user a.active { color: #fff; font-weight: bold; }
-        body > nav .btn-logout { background: none; border: 1px solid #cbd5e1; color: #cbd5e1; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 14px; }
-        body > nav .btn-logout:hover { background: #1e40af; color: #fff; }
-        main { max-width: 900px; margin: 0 auto; padding: 30px 40px; }
-        table { border-collapse: collapse; width: 100%; margin-top: 16px; }
-        th, td { border: 1px solid #ccc; padding: 8px 12px; text-align: left; }
-        .order-info th { width: 160px; background: #f3f4f6; }
-        .alert-success { background: #d1fae5; color: #065f46; padding: 10px 14px; border-radius: 4px; margin-bottom: 16px; }
-        .alert-warning { background: #fef3c7; color: #92400e; padding: 10px 14px; border-radius: 4px; margin-bottom: 16px; }
-        .stats-grid { display: flex; gap: 20px; flex-wrap: wrap; margin-top: 20px; }
-        .stat-card { flex: 1; min-width: 160px; background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 8px; padding: 20px; text-align: center; }
-        .stat-card .value { font-size: 32px; font-weight: bold; color: #1e3a8a; }
-        .stat-card .label { margin-top: 6px; color: #6b7280; font-size: 14px; }
+        body { min-height: 100vh; margin: 0; background: #f3f5fa; color: #24334e; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; line-height: 1.5; }
+        .app-shell { display: flex; min-height: 100vh; }
+        .sidebar { position: sticky; top: 0; display: flex; flex: 0 0 248px; flex-direction: column; width: 248px; height: 100vh; padding: 28px 18px 20px; background: #23365c; color: #fff; }
+        .sidebar-brand { display: block; margin: 0 8px 38px; }
+        .sidebar-brand img { display: block; width: 190px; height: auto; }
+        .sidebar-heading { margin: 0 12px 12px; color: #b2c0dc; font-size: 10px; font-weight: 700; letter-spacing: .16em; }
+        .sidebar-nav { display: grid; gap: 5px; }
+        .sidebar-nav a, .sidebar-profile { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 11px; color: #cbd4e4; font-size: 14px; text-decoration: none; transition: background .2s, color .2s; }
+        .sidebar-nav a:hover, .sidebar-profile:hover { background: rgba(255,255,255,.08); color: #fff; }
+        .sidebar-nav a.active, .sidebar-profile.active { background: #354c78; color: #fff; font-weight: 600; }
+        .nav-icon { display: block; flex: 0 0 20px; width: 20px; height: 20px; }
+        .sidebar-account { display: grid; gap: 8px; margin-top: auto; padding-top: 20px; border-top: 1px solid rgba(255,255,255,.13); }
+        .account-name { padding: 0 12px 8px; color: #e4e9f4; font-size: 13px; }
+        .account-role { display: block; color: #b2c0dc; font-size: 11px; }
+        .sidebar-logout { width: 100%; min-height: 42px; padding: 0 12px; border: 1px solid rgba(255,255,255,.2); border-radius: 10px; background: #23365c; color: #fff; cursor: pointer; text-align: left; }
+        .sidebar-logout:hover { background: #354c78; color: #fff; }
+        .app-content { display: flex; flex: 1; min-width: 0; flex-direction: column; }
+        main { width: min(1120px, 100%); flex: 1; margin: 0 auto; padding: 42px 48px; }
+        h1 { margin: 0 0 8px; color: #24334e; font-size: clamp(26px, 3vw, 34px); line-height: 1.2; letter-spacing: -.035em; }
+        h2, h3 { color: #24334e; }
+        p { color: #74829a; }
+        table { width: 100%; margin-top: 18px; overflow: hidden; border: 1px solid #e0e6f0; border-radius: 12px; border-spacing: 0; background: #fff; }
+        th, td { padding: 12px 14px; border-bottom: 1px solid #e7ebf3; text-align: left; }
+        th { background: #f7f8fb; color: #596986; font-size: 12px; font-weight: 700; }
+        tr:last-child td { border-bottom: 0; }
+        .order-info th { width: 160px; background: #f7f8fb; }
+        .alert-success { margin-bottom: 18px; padding: 12px 16px; border: 1px solid #c9e6d5; border-radius: 12px; background: #eaf7ef; color: #286547; }
+        .alert-warning { margin-bottom: 18px; padding: 12px 16px; border: 1px solid #f1dfb6; border-radius: 12px; background: #fff8e8; color: #805d1d; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; margin-top: 26px; }
+        .stat-card { min-width: 0; padding: 22px; border: 1px solid #e0e6f0; border-radius: 16px; background: #fff; box-shadow: 0 5px 16px rgba(30, 48, 82, .045); }
+        .stat-card .value { color: #5875bc; font-size: clamp(24px, 3vw, 32px); font-weight: 750; letter-spacing: -.04em; }
+        .stat-card .label { margin-top: 5px; color: #74829a; font-size: 13px; }
+        .checkbox-list { display: grid; gap: 12px; margin-top: 14px; }
+        .product-order-row { padding: 18px; border: 1px solid #e0e6f0; border-radius: 14px; background: #fff; transition: border-color .2s, background .2s, box-shadow .2s; }
+        .product-order-row.is-selected { border-color: #5875bc; background: #f7f9ff; box-shadow: 0 0 0 3px rgba(88,117,188,.1); }
+        .product-order-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+        .product-order-select { display: flex; align-items: flex-start; gap: 12px; margin: 0; color: #24334e; cursor: pointer; }
+        .product-order-select input { flex: 0 0 18px; width: 18px; height: 18px; margin: 2px 0 0; padding: 0; border: 0; accent-color: #5875bc; cursor: pointer; }
+        .product-order-select strong { display: block; font-size: 14px; }
+        .product-variant { display: block; margin-top: 3px; color: #74829a; font-size: 12px; font-weight: 400; }
+        .product-stock { color: #596986; font-size: 12px; white-space: nowrap; }
+        .product-order-fields { display: grid; grid-template-columns: minmax(140px, .35fr) minmax(0, 1fr); gap: 14px; margin-top: 14px; padding-left: 30px; }
+        .product-field { margin: 0; color: #465876; font-size: 12px; }
+        .product-field input:disabled { background: #f3f5fa; color: #8792a6; cursor: not-allowed; }
         .badge { display: inline-block; padding: 3px 9px; border-radius: 9999px; font-size: 13px; font-weight: bold; }
         .badge-selesai { background: #d1fae5; color: #065f46; }
         .badge-menunggu_dp { background: #fef3c7; color: #92400e; }
         .badge-diproses { background: #dbeafe; color: #1e40af; }
         .badge-siap_diambil { background: #ede9fe; color: #5b21b6; }
         .badge-dibatalkan { background: #fee2e2; color: #991b1b; }
-        nav.pagination { margin-top: 16px; padding: 0; display: flex; gap: 12px; align-items: center; justify-content: flex-start; flex-wrap: wrap; background: none; }
+        nav.pagination { margin-top: 16px; padding: 0; display: flex; gap: 12px; align-items: center; justify-content: flex-start; flex-wrap: wrap; }
         .pagination a { color: #2563eb; text-decoration: none; }
         .pagination a:hover { text-decoration: underline; }
         .pagination .pagination-current { font-weight: bold; color: #1e3a8a; }
         .pagination .pagination-disabled { color: #9ca3af; }
-        .btn { display: inline-block; padding: 6px 14px; background: #2563eb; color: #fff; text-decoration: none; border-radius: 4px; border: none; cursor: pointer; }
+        .btn { display: inline-flex; align-items: center; justify-content: center; padding: 10px 16px; border: 1px solid transparent; border-radius: 10px; background: #5875bc; color: #fff; font: inherit; font-size: 13px; font-weight: 650; line-height: 1.4; text-decoration: none; cursor: pointer; transition: background .2s, border-color .2s, color .2s, transform .2s; }
+        .btn:hover { background: #4764a7; color: #fff; transform: translateY(-1px); }
+        .btn-sm { min-height: 32px; padding: 6px 10px; border-radius: 8px; font-size: 12px; }
+        .btn-muted { border-color: #dce5f4; background: #edf2fb; color: #35517f; }
+        .btn-muted:hover { border-color: #c8d6ed; background: #e1eaf8; color: #29436d; }
+        .btn-danger { border-color: #f1d1d4; background: #fff1f1; color: #a33b43; }
+        .btn-danger:hover { border-color: #e8b8bd; background: #ffe4e5; color: #8e2933; }
+        .table-actions { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
         form.inline { display: inline; }
-        footer { text-align: center; padding: 20px; color: #6b7280; font-size: 14px; border-top: 1px solid #e5e7eb; margin-top: 40px; }
-        label { display: block; margin-top: 12px; font-weight: bold; }
-        input, select, textarea { width: 100%; padding: 6px; margin-top: 4px; box-sizing: border-box; }
-        .error { color: #b91c1c; font-size: 14px; margin-top: 4px; }
+        footer { padding: 18px 48px; border-top: 1px solid #e0e6f0; color: #8792a6; font-size: 12px; text-align: center; }
+        label { display: block; margin-top: 14px; color: #465876; font-size: 13px; font-weight: 600; }
+        input, select, textarea { width: 100%; margin-top: 6px; padding: 10px 12px; border: 1px solid #dce3f0; border-radius: 9px; background: #fff; color: #24334e; font: inherit; }
+        input:focus, select:focus, textarea:focus { outline: 3px solid rgba(88,117,188,.18); border-color: #5875bc; }
+        .error { margin-top: 5px; color: #b42318; font-size: 13px; }
+        @media (max-width: 760px) {
+            .app-shell { display: block; }
+            .sidebar { position: relative; width: 100%; height: auto; padding: 16px; }
+            .sidebar-brand { margin: 0 4px 16px; }
+            .sidebar-brand img { width: 150px; }
+            .sidebar-heading { margin: 0 4px 8px; }
+            .sidebar-nav { display: flex; overflow-x: auto; gap: 4px; padding-bottom: 6px; }
+            .sidebar-nav a { flex: 0 0 auto; min-height: 40px; padding: 0 10px; white-space: nowrap; }
+            .sidebar-account { grid-template-columns: 1fr auto auto; align-items: center; gap: 8px; margin-top: 12px; padding-top: 12px; }
+            .account-name { padding: 0 4px; }
+            .sidebar-profile { min-height: 38px; padding: 0 10px; }
+            .sidebar-logout { width: auto; min-height: 38px; }
+            main { padding: 30px 22px; }
+            footer { padding: 16px 22px; }
+            table { display: block; overflow-x: auto; white-space: nowrap; }
+            .product-order-heading { flex-direction: column; gap: 8px; }
+            .product-order-fields { grid-template-columns: 1fr; gap: 10px; padding-left: 30px; }
+        }
     </style>
 </head>
 <body>
-    @include('partials.navbar')
-
-    <main>
-        @include('partials.alert')
-
-        @yield('content')
-    </main>
-
-    <footer>
-        &copy; {{ date('Y') }} Kyata Art Studio &mdash; Custom Merch
-    </footer>
+    <div class="app-shell">
+        @include('partials.navbar')
+        <div class="app-content">
+            <main>
+                @include('partials.alert')
+                @yield('content')
+            </main>
+            <footer>
+                &copy; {{ date('Y') }} Kyata Art Studio &mdash; Custom Merch
+            </footer>
+        </div>
+    </div>
 </body>
 </html>

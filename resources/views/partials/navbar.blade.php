@@ -1,26 +1,58 @@
-<nav>
-    <div class="brand">Kyata Art Studio</div>
-    @auth
-        <ul>
-            <li><a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">Dashboard</a></li>
-            <li><a href="{{ route('products.index') }}" class="{{ request()->routeIs('products.*') ? 'active' : '' }}">Produk</a></li>
-            @if (auth()->user()->role === 'admin')
-                <li><a href="{{ route('categories.index') }}" class="{{ request()->routeIs('categories.*') ? 'active' : '' }}">Kategori</a></li>
-            @endif
-            <li><a href="{{ route('customers.index') }}" class="{{ request()->routeIs('customers.*') ? 'active' : '' }}">Pelanggan</a></li>
-            <li><a href="{{ route('orders.index') }}" class="{{ request()->routeIs('orders.index', 'orders.create', 'orders.show') ? 'active' : '' }}">Order</a></li>
-            <li><a href="{{ route('orders.report') }}" class="{{ request()->routeIs('orders.report') ? 'active' : '' }}">Laporan</a></li>
-        </ul>
-        <div class="navbar-user">
-            <a href="{{ route('profile.show') }}" class="{{ request()->routeIs('profile.*') ? 'active' : '' }}">Profil</a>
-            <span>{{ auth()->user()->name }} ({{ ucfirst(auth()->user()->role) }})</span>
-            <form action="{{ route('logout') }}" method="POST" class="inline">
-                @csrf
-                <button type="submit" class="btn-logout">Logout</button>
-            </form>
-        </div>
-    @endauth
-    @guest
-        <a href="{{ route('login') }}" class="{{ request()->routeIs('login') ? 'active' : '' }}">Login</a>
-    @endguest
-</nav>
+<aside class="sidebar">
+    <a class="sidebar-brand" href="{{ auth()->user()->role === 'admin' ? route('dashboard') : route('orders.index') }}" aria-label="Kyata Art Studio, Beranda">
+        <img src="{{ asset('images/kyata-logo.png') }}" alt="Kyata Art Studio">
+    </a>
+    <p class="sidebar-heading">MENU UTAMA</p>
+    <nav class="sidebar-nav" aria-label="Navigasi utama">
+        @if (auth()->user()->role === 'admin')
+            <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/>
+                </svg>
+                Dashboard
+            </a>
+        @endif
+        <a href="{{ route('products.index') }}" class="{{ request()->routeIs('products.*') ? 'active' : '' }}">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m3 7 9-4 9 4-9 5-9-5Z"/><path d="M3 7v10l9 4 9-4V7M12 12v9"/>
+            </svg>
+            Produk
+        </a>
+        @if (auth()->user()->role === 'admin')
+            <a href="{{ route('categories.index') }}" class="{{ request()->routeIs('categories.*') ? 'active' : '' }}">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20 13 13 20 4 11V4h7l9 9Z"/><circle cx="8" cy="8" r="1"/>
+                </svg>
+                Kategori
+            </a>
+        @endif
+        <a href="{{ route('customers.index') }}" class="{{ request()->routeIs('customers.*') ? 'active' : '' }}">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+            Pelanggan
+        </a>
+        <a href="{{ route('orders.index') }}" class="{{ request()->routeIs('orders.index', 'orders.create', 'orders.show') ? 'active' : '' }}">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5V3h6v1.5M9 10h6M9 14h6M9 18h3"/>
+            </svg>
+            Order
+        </a>
+        @if (auth()->user()->role === 'admin')
+            <a href="{{ route('orders.report') }}" class="{{ request()->routeIs('orders.report') ? 'active' : '' }}">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/>
+                </svg>
+                Laporan
+            </a>
+        @endif
+    </nav>
+    <div class="sidebar-account">
+        <div class="account-name">{{ auth()->user()->name }}<span class="account-role">{{ ucfirst(auth()->user()->role) }}</span></div>
+        <a class="sidebar-profile {{ request()->routeIs('profile.*') ? 'active' : '' }}" href="{{ route('profile.show') }}">Profil</a>
+        <form action="{{ route('logout') }}" method="POST">
+            @csrf
+            <button type="submit" class="sidebar-logout">Keluar</button>
+        </form>
+    </div>
+</aside>

@@ -26,18 +26,25 @@
         <h2>Pilih Produk dan Jumlah</h2>
         <div class="checkbox-list">
             @forelse ($products as $product)
-                <div class="product-order-row" style="border-bottom: 1px solid #e5e7eb; padding: 10px 0;">
-                    <label style="display:flex;gap:8px;align-items:center">
-                        <input type="checkbox" class="select-product" data-product="{{ $product->id }}">
-                        <span>{{ $product->nama_produk }} — {{ $product->varian }} ({{ $product->category->nama_kategori }})</span>
-                    </label>
-                    <small>Rp {{ number_format($product->harga_satuan, 0, ',', '.') }} · stok {{ $product->stok_bahan }}</small>
-                    <label>Jumlah
-                        <input type="number" class="item-quantity" min="1" value="1" disabled>
-                    </label>
-                    <label>Catatan desain
-                        <input type="text" class="item-note" placeholder="File desain A / B" disabled>
-                    </label>
+                <div class="product-order-row">
+                    <div class="product-order-heading">
+                        <label class="product-order-select">
+                            <input type="checkbox" class="select-product" data-product="{{ $product->id }}">
+                            <span>
+                                <strong>{{ $product->nama_produk }}</strong>
+                                <span class="product-variant">{{ $product->varian }} · {{ $product->category->nama_kategori }}</span>
+                            </span>
+                        </label>
+                        <span class="product-stock">Rp {{ number_format($product->harga_satuan, 0, ',', '.') }} <span aria-hidden="true">·</span> Stok {{ $product->stok_bahan }}</span>
+                    </div>
+                    <div class="product-order-fields">
+                        <label class="product-field">Jumlah
+                            <input type="number" class="item-quantity" min="1" value="1" disabled>
+                        </label>
+                        <label class="product-field">Catatan desain
+                            <input type="text" class="item-note" placeholder="File desain A / B" disabled>
+                        </label>
+                    </div>
                 </div>
             @empty
                 <p>Belum ada produk untuk dipesan.</p>
@@ -51,7 +58,10 @@
         document.querySelectorAll('.product-order-row').forEach((row) => {
             const checkbox = row.querySelector('.select-product');
             const inputs = row.querySelectorAll('.item-quantity, .item-note');
-            checkbox.addEventListener('change', () => inputs.forEach((input) => input.disabled = !checkbox.checked));
+            checkbox.addEventListener('change', () => {
+                row.classList.toggle('is-selected', checkbox.checked);
+                inputs.forEach((input) => input.disabled = !checkbox.checked);
+            });
         });
         document.getElementById('order-form').addEventListener('submit', () => {
             const payload = document.getElementById('order-items');

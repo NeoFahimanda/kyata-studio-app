@@ -17,10 +17,11 @@ class ApiTest extends TestCase
     public function test_order_api_deducts_stock_and_calculates_price_snapshot_total(): void
     {
         [$customer, $user, $product] = $this->createOrderData();
+        $otherUser = User::factory()->create(['role' => 'admin']);
 
-        $this->postJson('/api/orders', [
+        $this->actingAs($user)->postJson('/api/orders', [
             'customer_id' => $customer->id,
-            'user_id' => $user->id,
+            'user_id' => $otherUser->id,
             'tanggal_order' => today()->toDateString(),
             'deadline_produksi' => today()->addWeek()->toDateString(),
             'items' => [
@@ -33,16 +34,19 @@ class ApiTest extends TestCase
             ->assertJsonPath('data.status', 'menunggu_dp');
 
         $this->assertDatabaseHas('products', ['id' => $product->id, 'stok_bahan' => 7]);
-        $this->assertDatabaseHas('orders', ['kode_order' => 'KYT-'.today()->format('Ymd').'-01', 'total_harga' => 36000]);
+        $this->assertDatabaseHas('orders', [
+            'kode_order' => 'KYT-'.today()->format('Ymd').'-01',
+            'total_harga' => 36000,
+            'user_id' => $user->id,
+        ]);
     }
 
     public function test_insufficient_stock_returns_named_422_and_rolls_back_order_and_stock(): void
     {
         [$customer, $user, $product] = $this->createOrderData();
 
-        $this->postJson('/api/orders', [
+        $this->actingAs($user)->postJson('/api/orders', [
             'customer_id' => $customer->id,
-            'user_id' => $user->id,
             'tanggal_order' => today()->toDateString(),
             'deadline_produksi' => today()->addWeek()->toDateString(),
             'items' => [
@@ -62,7 +66,7 @@ class ApiTest extends TestCase
         $order = $this->createOrder($customer, $user, $product, 4);
         $product->decrement('stok_bahan', 4);
 
-        $this->putJson("/api/orders/{$order->id}/status", ['status' => 'diproses'])->assertOk();
+        $this->actingAs($user)->putJson("/api/orders/{$order->id}/status", ['status' => 'diproses'])->assertOk();
         $this->putJson("/api/orders/{$order->id}/status", ['status' => 'siap_diambil'])->assertOk();
         $this->putJson("/api/orders/{$order->id}/status", ['status' => 'selesai'])
             ->assertOk()
@@ -87,10 +91,11 @@ class ApiTest extends TestCase
     public function test_stats_and_order_report_api_return_pagination_and_non_cancelled_revenue(): void
     {
         [$customer, $user, $product] = $this->createOrderData();
+        $admin = User::factory()->create(['role' => 'admin']);
         $order = $this->createOrder($customer, $user, $product, 2, 'diproses');
         $this->createOrder($customer, $user, $product, 3, 'dibatalkan');
 
-        $this->getJson('/api/stats')
+        $this->actingAs($admin)->getJson('/api/stats')
             ->assertOk()
             ->assertExactJson([
                 'total_produk' => 1,
@@ -105,6 +110,19 @@ class ApiTest extends TestCase
             ->assertJsonStructure(['data', 'links', 'meta'])
             ->assertJsonPath('data.0.kode_order', $order->kode_order)
             ->assertJsonPath('data.0.items.0.jumlah', 2);
+    }
+
+    public function test_api_requires_login_and_staff_cannot_access_admin_endpoints(): void
+    {
+        $this->getJson('/api/products')->assertUnauthorized();
+
+        $petugas = User::factory()->create(['role' => 'petugas']);
+        $this->actingAs($petugas)
+            ->getJson('/api/stats')
+            ->assertForbidden();
+        $this->postJson('/api/products', [])->assertForbidden();
+        $this->getJson('/api/orders')->assertForbidden();
+        $this->getJson('/api/customers')->assertOk();
     }
 
     private function createOrderData(): array

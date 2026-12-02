@@ -9,6 +9,14 @@ use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
+Route::get('/', function () {
+    if (! auth()->check()) {
+        return view('welcome');
+    }
+
+    return redirect()->route(auth()->user()->role === 'admin' ? 'dashboard' : 'orders.index');
+})->name('home');
+
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
@@ -19,20 +27,10 @@ Route::post('/logout', [AuthController::class, 'logout'])
     ->name('logout');
 
 Route::middleware('auth')->group(function () {
-    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
-
-    Route::resource('products', ProductController::class);
-    Route::resource('customers', CustomerController::class);
-    Route::get('/orders/report', [OrderController::class, 'report'])->name('orders.report');
-    Route::resource('orders', OrderController::class)->only(['index', 'create', 'store', 'show']);
-    Route::put('/orders/{id}/status', [OrderController::class, 'updateStatus'])
-        ->name('orders.status');
-
-    Route::get('/profil', [ProfileController::class, 'show'])->name('profile.show');
-    Route::post('/profil/password', [ProfileController::class, 'updatePassword'])
-        ->name('profile.password.update');
-
     Route::middleware('admin')->group(function () {
+        Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/orders/report', [OrderController::class, 'report'])->name('orders.report');
+        Route::resource('products', ProductController::class)->except(['index', 'show']);
         Route::resource('categories', CategoryController::class)->except(['show']);
         Route::prefix('admin')->group(function () {
             Route::get('/info', function () {
@@ -40,4 +38,16 @@ Route::middleware('auth')->group(function () {
             })->name('admin.info');
         });
     });
+
+    Route::resource('products', ProductController::class)->only(['index', 'show']);
+    Route::resource('customers', CustomerController::class);
+    Route::resource('orders', OrderController::class)->only(['index', 'create', 'store', 'show']);
+    Route::put('/orders/{id}/status', [OrderController::class, 'updateStatus'])
+        ->name('orders.status');
+
+    Route::get('/profil', [ProfileController::class, 'show'])->name('profile.show');
+    Route::post('/profil/nama', [ProfileController::class, 'updateName'])
+        ->name('profile.name.update');
+    Route::post('/profil/password', [ProfileController::class, 'updatePassword'])
+        ->name('profile.password.update');
 });

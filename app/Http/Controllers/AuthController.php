@@ -30,8 +30,11 @@ class AuthController extends Controller
         }
 
         $request->session()->regenerate();
+        $redirect = Auth::user()->role === 'admin'
+            ? redirect()->intended(route('dashboard'))
+            : redirect()->route('orders.index');
 
-        return redirect()->intended(route('dashboard'))
+        return $redirect
             ->with('success', 'Login berhasil, selamat datang '.Auth::user()->name.'.');
     }
 

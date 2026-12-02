@@ -9,6 +9,7 @@ use App\Models\User;
 use Database\Seeders\UserSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
@@ -51,17 +52,18 @@ class AuthenticationTest extends TestCase
             'password' => 'invalid-password',
         ])->assertSessionHasErrors(['email' => 'Email atau password salah.']);
 
-        $this->withSession(['url.intended' => null])->post(route('login'), [
+        $this->withSession(['url.intended' => route('dashboard')])->post(route('login'), [
             'email' => $user->email,
             'password' => 'password',
             'remember' => '1',
-        ])->assertRedirect(route('dashboard'))
+        ])->assertRedirect(route('orders.index'))
             ->assertSessionHas('success');
 
         $this->assertAuthenticatedAs($user);
         $this->get(route('products.index'))
             ->assertOk()
-            ->assertSee($user->name.' (Petugas)')
+            ->assertSee($user->name)
+            ->assertSee('Petugas')
             ->assertSee('Profil');
 
         $this->post(route('logout'))
@@ -89,6 +91,27 @@ class AuthenticationTest extends TestCase
             ->get(route('categories.index'))
             ->assertOk()
             ->assertSee(route('categories.index'));
+    }
+
+    public function test_petugas_can_manage_orders_and_customers_but_not_catalog_or_reports(): void
+    {
+        $petugas = User::factory()->create(['role' => 'petugas']);
+
+        $this->actingAs($petugas)
+            ->get(route('products.index'))
+            ->assertOk()
+            ->assertSee('class="nav-icon"', false)
+            ->assertDontSee('nav-index', false)
+            ->assertDontSee(route('products.create'));
+
+        $this->get(route('products.create'))->assertForbidden();
+        $this->get(route('products.edit', 1))->assertForbidden();
+        $this->get(route('customers.index'))->assertOk();
+        $this->get(route('orders.index'))->assertOk();
+        $this->get(route('dashboard'))->assertForbidden();
+        $this->get(route('orders.report'))->assertForbidden();
+
+        $this->assertFalse(Route::has('orders.destroy'));
     }
 
     public function test_order_uses_the_authenticated_user_instead_of_submitted_user_id(): void
@@ -159,5 +182,29 @@ class AuthenticationTest extends TestCase
             ->assertSessionHas('success');
 
         $this->assertTrue(Hash::check('new-password', $user->fresh()->password));
+    }
+
+    public function test_user_can_change_their_name_from_profile(): void
+    {
+        $user = User::factory()->create(['name' => 'Nama Lama']);
+
+        $this->actingAs($user)
+            ->get(route('profile.show'))
+            ->assertOk()
+            ->assertSee('Ganti Nama')
+            ->assertSee('Nama Lama');
+
+        $this->post(route('profile.name.update'), ['name' => 'Nama Baru'])
+            ->assertRedirect(route('profile.show'))
+            ->assertSessionHas('success', 'Nama profil berhasil diperbarui.');
+
+        $this->assertDatabaseHas('users', [
+            'id' => $user->id,
+            'name' => 'Nama Baru',
+        ]);
+
+        $this->get(route('profile.show'))
+            ->assertOk()
+            ->assertSee('Nama Baru');
     }
 }

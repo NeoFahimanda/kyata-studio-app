@@ -3,6 +3,13 @@
 Semua endpoint memakai prefix `/api`. Endpoint berikut ditujukan untuk API
 internal aplikasi dan demo melalui Postman.
 
+Semua endpoint memerlukan sesi login aplikasi. Di Postman, ambil token CSRF
+dari form `GET /login`, kirim `POST /login`, lalu pertahankan session cookie.
+Untuk request yang mengubah data, sertakan token tersebut melalui field
+`_token` atau header `X-CSRF-TOKEN`. Petugas dapat membuat order dan mengubah
+statusnya; hanya admin yang dapat membaca statistik/laporan dan mengelola
+produk.
+
 ## Statistik
 
 `GET /api/stats`
@@ -24,13 +31,13 @@ menambahkan filter tanggal order bulan berjalan.
 
 `GET /api/orders` (alias `GET /api/orders/report`) mengembalikan API Resource
 terpaginasi berisi pelanggan, petugas, item, snapshot harga, total, dan status.
+Endpoint laporan tersebut hanya dapat diakses admin.
 
 `POST /api/orders` menerima:
 
 ```json
 {
   "customer_id": 1,
-  "user_id": 2,
   "tanggal_order": "2026-11-24",
   "deadline_produksi": "2026-12-01",
   "items": [
@@ -42,6 +49,9 @@ terpaginasi berisi pelanggan, petugas, item, snapshot harga, total, dan status.
   ]
 }
 ```
+
+Petugas order diambil otomatis dari akun yang sedang login; `user_id` tidak
+perlu dikirim.
 
 `harga_deal` disalin dari `products.harga_satuan`. Server menghitung `total_harga`
 dan mengurangi `stok_bahan` dalam satu transaksi database. Jika stok kurang,

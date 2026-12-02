@@ -17,10 +17,14 @@
             <tr>
                 <td>{{ $customer->nama }}</td><td>{{ $customer->instansi_komunitas }}</td><td>{{ $customer->email }}</td>
                 <td>{{ $customer->nomor_telepon }}</td><td>{{ ucfirst($customer->tier) }}</td><td>{{ ucfirst($customer->status) }}</td>
-                <td><a href="{{ route('customers.show', $customer) }}">Detail</a> | <a href="{{ route('customers.edit', $customer) }}">Edit</a>
-                    <form class="inline" action="{{ route('customers.destroy', $customer) }}" method="POST" onsubmit="return confirm('Hapus pelanggan ini?')">
-                        @csrf @method('DELETE') <button type="submit">Hapus</button>
-                    </form>
+                <td>
+                    <div class="table-actions">
+                        <a class="btn btn-sm btn-muted" href="{{ route('customers.show', $customer) }}">Detail</a>
+                        <a class="btn btn-sm" href="{{ route('customers.edit', $customer) }}">Edit</a>
+                        <form class="inline" action="{{ route('customers.destroy', $customer) }}" method="POST" onsubmit="return confirm('Hapus pelanggan ini?')">
+                            @csrf @method('DELETE') <button class="btn btn-sm btn-danger" type="submit">Hapus</button>
+                        </form>
+                    </div>
                 </td>
             </tr>
         @empty

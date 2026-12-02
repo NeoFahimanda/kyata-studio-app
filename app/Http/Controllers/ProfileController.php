@@ -12,6 +12,20 @@ class ProfileController extends Controller
         return view('profile.show', ['user' => auth()->user()]);
     }
 
+    public function updateName(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+        ], [
+            'name.required' => 'Nama wajib diisi.',
+            'name.max' => 'Nama maksimal 255 karakter.',
+        ]);
+
+        $request->user()->update(['name' => $validated['name']]);
+
+        return back()->with('success', 'Nama profil berhasil diperbarui.');
+    }
+
     public function updatePassword(Request $request)
     {
         $validated = $request->validate([

@@ -8,7 +8,6 @@ use App\Models\Product;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
@@ -28,8 +27,7 @@ class OrderController extends Controller
         $apiAvailable = false;
 
         try {
-            $response = Http::connectTimeout(2)
-                ->timeout(5)
+            $response = $this->internalApiRequest($request)
                 ->get(config('services.internal_api.base_url').'/api/orders', ['page' => $page]);
 
             if ($response->successful()) {

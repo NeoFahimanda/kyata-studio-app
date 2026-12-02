@@ -25,23 +25,35 @@ php artisan migrate --seed
 
 Akun demo memakai password `password`:
 
-| Role | Email |
-|---|---|
-| Admin / owner (Yuki / Neo) | `admin@kyata.studio` |
-| Petugas (Aila) | `petugas@kyata.studio` |
+| Role          | Email                  |
+| ------------- | ---------------------- |
+| Admin / owner | `admin@kyata.studio`   |
+| Petugas       | `petugas@kyata.studio` |
+
+Admin mengelola produk, kategori, dashboard, dan laporan. Petugas mengelola
+pelanggan serta order, dapat melihat katalog produk untuk membuat order, tetapi
+tidak dapat mengubah produk atau menghapus order.
 
 ## Menjalankan aplikasi
 
-Dashboard dan laporan mengonsumsi API internal lewat HTTP. Jalankan dua server
-Laravel pada terminal terpisah:
+Dashboard dan laporan mengambil data dari endpoint API di aplikasi Laravel
+yang sama melalui HTTP. Jalankan dua proses server dari folder project, masing-masing
+di terminal terpisah. Pemisahan port mencegah server web menunggu request API
+ke proses PHP yang sama:
 
 ```powershell
 php artisan serve --host=127.0.0.1 --port=8000
+```
+
+```powershell
 php artisan serve --host=127.0.0.1 --port=8011
 ```
 
-Buka `http://127.0.0.1:8000`. Port API dapat diubah melalui `INTERNAL_API_URL`
-di `.env` (nilai default `http://127.0.0.1:8011`).
+Buka `http://127.0.0.1:8000`. Port `8000` menyajikan halaman web; port `8011`
+melayani permintaan API dari dashboard dan laporan. `INTERNAL_API_URL` di
+`.env` memakai `http://127.0.0.1:8011` secara default. Pertahankan host
+loopback ini karena sesi login admin diteruskan ke API internal; jangan
+mengekspos port API ke jaringan publik.
 
 ## Fitur transaksi
 
@@ -72,17 +84,17 @@ Contoh body order:
 
 ```json
 {
-  "customer_id": 1,
-  "user_id": 2,
-  "tanggal_order": "2026-11-24",
-  "deadline_produksi": "2026-12-01",
-  "items": [
-    {
-      "product_id": 1,
-      "jumlah": 10,
-      "catatan_desain": "File desain A"
-    }
-  ]
+    "customer_id": 1,
+    "user_id": 2,
+    "tanggal_order": "2026-11-24",
+    "deadline_produksi": "2026-12-01",
+    "items": [
+        {
+            "product_id": 1,
+            "jumlah": 10,
+            "catatan_desain": "File desain A"
+        }
+    ]
 }
 ```
 

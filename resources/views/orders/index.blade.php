@@ -14,7 +14,7 @@
                 <td>{{ $order->tanggal_order->format('d/m/Y') }}</td><td>{{ $order->deadline_produksi->format('d/m/Y') }}</td>
                 <td>Rp {{ number_format($order->total_harga, 0, ',', '.') }}</td>
                 <td><span class="badge badge-{{ $order->status }}">{{ str_replace('_', ' ', ucfirst($order->status)) }}</span></td>
-                <td><a href="{{ route('orders.show', $order) }}">Detail</a></td>
+                <td><div class="table-actions"><a class="btn btn-sm btn-muted" href="{{ route('orders.show', $order) }}">Detail</a></div></td>
             </tr>
         @empty
             <tr><td colspan="7">Belum ada order.</td></tr>

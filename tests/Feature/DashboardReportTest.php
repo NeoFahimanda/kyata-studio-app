@@ -15,7 +15,7 @@ class DashboardReportTest extends TestCase
 
     public function test_dashboard_displays_statistics_fetched_from_internal_api(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['role' => 'admin']);
         $baseUrl = config('services.internal_api.base_url');
         Http::fake([
             $baseUrl.'/api/stats' => Http::response([
@@ -40,7 +40,7 @@ class DashboardReportTest extends TestCase
 
     public function test_report_displays_api_orders_and_uses_requested_page(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['role' => 'admin']);
         $baseUrl = config('services.internal_api.base_url');
         Http::fake([
             $baseUrl.'/api/orders*' => Http::response([
@@ -73,9 +73,29 @@ class DashboardReportTest extends TestCase
         Http::assertSent(fn (ClientRequest $request) => $request->url() === $baseUrl.'/api/orders?page=2');
     }
 
+    public function test_dashboard_forwards_the_session_cookie_to_the_local_api(): void
+    {
+        $user = User::factory()->create(['role' => 'admin']);
+        $baseUrl = config('services.internal_api.base_url');
+        $cookie = config('session.cookie').'=encrypted-session-value';
+        Http::fake([$baseUrl.'/api/stats' => Http::response([
+            'total_produk' => 0,
+            'total_pelanggan' => 0,
+            'order_aktif' => 0,
+            'omzet_bulan_ini' => 0,
+        ])]);
+
+        $this->actingAs($user)
+            ->withHeader('Cookie', $cookie)
+            ->get(route('dashboard'))
+            ->assertOk();
+
+        Http::assertSent(fn (ClientRequest $request) => $request->header('Cookie') === [$cookie]);
+    }
+
     public function test_dashboard_and_report_show_fallback_when_internal_api_cannot_connect(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['role' => 'admin']);
         Http::fake(fn () => throw new ConnectionException('Connection refused.'));
 
         $this->actingAs($user)
@@ -93,7 +113,7 @@ class DashboardReportTest extends TestCase
 
     public function test_dashboard_and_report_show_fallback_for_unsuccessful_api_responses(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['role' => 'admin']);
         Http::fake(['*' => Http::response(['message' => 'Unavailable'], 503)]);
 
         $this->actingAs($user)->get(route('dashboard'))

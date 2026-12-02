@@ -3,12 +3,12 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Support\Facades\Http;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
 class DashboardController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $stats = [
             'total_produk' => 0,
@@ -19,8 +19,7 @@ class DashboardController extends Controller
         $apiAvailable = false;
 
         try {
-            $response = Http::connectTimeout(2)
-                ->timeout(5)
+            $response = $this->internalApiRequest($request)
                 ->get(config('services.internal_api.base_url').'/api/stats');
 
             if ($response->successful()) {
