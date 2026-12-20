@@ -15,22 +15,22 @@
 
     <section class="dashboard-section">
         <h2>Task Pengerjaan</h2>
-        <div class="dashboard-grid">
-            <div class="dashboard-panel">
-                <h3>Belum diproses</h3>
-                @forelse ($pendingOrders as $order)
-                    <div class="dashboard-list-row">
-                        <div><strong>{{ $order->kode_order }}</strong><small>{{ $order->customer?->nama ?? '-' }}</small></div>
-                        <a class="btn btn-sm btn-muted" href="{{ route('orders.show', $order) }}">Detail</a>
+        <div class="dashboard-panel task-list">
+            @forelse ($tasks as $task)
+                <div class="task-list-row">
+                    <span class="task-marker" aria-hidden="true">!</span>
+                    <div class="task-content">
+                        <div class="task-heading">
+                            <span class="task-badge">{{ $task['type'] }}</span>
+                            <strong>{{ $task['title'] }}</strong>
+                        </div>
+                        <small class="task-meta">{{ $task['meta'] }}</small>
                     </div>
-                @empty
-                    <p class="dashboard-empty">Tidak ada order yang menunggu DP.</p>
-                @endforelse
-            </div>
-            <div class="dashboard-panel">
-                <h3>Invoice belum jadi</h3>
-                <p>Otomatisasi status invoice akan aktif di Patch 2.</p>
-            </div>
+                    <a class="btn btn-sm btn-muted" href="{{ $task['url'] }}">{{ $task['action'] }}</a>
+                </div>
+            @empty
+                <p class="task-empty">Semua task beres! Tidak ada pengerjaan yang menunggu.</p>
+            @endforelse
         </div>
     </section>
 

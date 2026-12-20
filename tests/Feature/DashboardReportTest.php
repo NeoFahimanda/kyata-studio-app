@@ -40,13 +40,23 @@ class DashboardReportTest extends TestCase
             ->assertSee('Order Aktif')
             ->assertSee('Rp 125.000')
             ->assertSee('Belum diproses')
-            ->assertSee('KYT-TEST-ORDER')
-            ->assertSee('Nama Pelanggan Uji')
-            ->assertSee('Invoice belum jadi')
-            ->assertSee('Otomatisasi status invoice akan aktif di Patch 2')
+            ->assertSee('KYT-TEST-ORDER — Nama Pelanggan Uji')
+            ->assertSee('Deadline: '.today()->addWeek()->format('d/m/Y'))
+            ->assertSee('Proses')
             ->assertSee('Grafik Omzet Bulanan')
             ->assertSee('https://cdn.jsdelivr.net/npm/chart.js')
+            ->assertDontSee('Invoice belum jadi')
             ->assertDontSee('API statistik tidak tersedia');
+    }
+
+    public function test_dashboard_shows_friendly_empty_state_when_no_tasks_wait(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Semua task beres! Tidak ada pengerjaan yang menunggu.');
     }
 
     public function test_report_reads_paginated_orders_from_database(): void

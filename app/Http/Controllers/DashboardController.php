@@ -14,14 +14,23 @@ class DashboardController extends Controller
             ->whereIn('status', ['menunggu_dp', 'diproses', 'siap_diambil'])
             ->orderBy('deadline_produksi')
             ->get();
-        $pendingOrders = $activeOrders->where('status', 'menunggu_dp');
+        $tasks = $activeOrders
+            ->where('status', 'menunggu_dp')
+            ->map(fn (Order $order) => [
+                'type' => 'Belum diproses',
+                'title' => "{$order->kode_order} — ".($order->customer?->nama ?? '-'),
+                'meta' => 'Deadline: '.$order->deadline_produksi->format('d/m/Y'),
+                'url' => route('orders.show', $order),
+                'action' => 'Proses',
+            ])
+            ->values();
         $monthlyRevenue = $statsService->getMonthlyRevenue(6);
         $revenueLabels = array_column($monthlyRevenue, 'label');
         $revenueTotals = array_column($monthlyRevenue, 'total_omzet');
 
         return view('dashboard', compact(
             'stats',
-            'pendingOrders',
+            'tasks',
             'activeOrders',
             'revenueLabels',
             'revenueTotals',

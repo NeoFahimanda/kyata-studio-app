@@ -51,15 +51,19 @@
         .stat-card .label { margin-top: 5px; color: #74829a; font-size: 13px; }
         .dashboard-section { margin-top: 32px; }
         .dashboard-section h2 { margin: 0 0 14px; font-size: 20px; }
-        .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
         .dashboard-panel { min-width: 0; padding: 18px; border: 1px solid #e0e6f0; border-radius: 16px; background: #fff; }
         .dashboard-panel h3 { margin: 0 0 12px; font-size: 15px; }
-        .dashboard-list-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; border-top: 1px solid #e7ebf3; }
-        .dashboard-list-row > div { min-width: 0; }
-        .dashboard-list-row strong, .dashboard-list-row small { display: block; }
-        .dashboard-list-row strong { color: #24334e; font-size: 13px; }
-        .dashboard-list-row small { color: #74829a; font-size: 12px; }
-        .dashboard-empty, .dashboard-panel > p { margin: 0; font-size: 13px; }
+        .task-list { padding: 4px 18px; }
+        .task-list-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid #e7ebf3; }
+        .task-list-row:last-child { border-bottom: 0; }
+        .task-marker { display: grid; width: 20px; height: 20px; place-items: center; border: 2px solid #d6a632; border-radius: 50%; color: #966b0c; font-size: 12px; font-weight: 700; }
+        .task-content { min-width: 0; }
+        .task-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+        .task-heading strong { color: #24334e; font-size: 13px; overflow-wrap: anywhere; }
+        .task-badge { flex: 0 0 auto; padding: 3px 9px; border-radius: 9999px; background: #fef3c7; color: #92400e; font-size: 11px; font-weight: 700; }
+        .task-meta { display: block; margin-top: 3px; color: #74829a; font-size: 12px; }
+        .task-empty { margin: 0; padding: 14px 0; color: #465876; font-size: 13px; }
+        .dashboard-panel > p { margin: 0; font-size: 13px; }
         .dashboard-table-wrap { overflow-x: auto; padding: 0 14px 14px; }
         .dashboard-table-wrap table { min-width: 620px; }
         .dashboard-table-wrap td { white-space: nowrap; }
@@ -127,6 +131,8 @@
             .product-order-heading { flex-direction: column; gap: 8px; }
             .product-order-fields { grid-template-columns: 1fr; gap: 10px; padding-left: 30px; }
             .chart-panel { height: 260px; }
+            .task-list-row { grid-template-columns: 24px minmax(0, 1fr); }
+            .task-list-row .btn { grid-column: 2; justify-self: start; }
         }
     </style>
 </head>
