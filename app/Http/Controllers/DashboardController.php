@@ -2,55 +2,29 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
+use App\Models\Order;
+use App\Services\StatsService;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request)
+    public function index(StatsService $statsService)
     {
-        $stats = [
-            'total_produk' => 0,
-            'total_pelanggan' => 0,
-            'order_aktif' => 0,
-            'omzet_bulan_ini' => 0,
-        ];
-        $apiAvailable = false;
+        $stats = $statsService->getSummary();
+        $activeOrders = Order::with('customer')
+            ->whereIn('status', ['menunggu_dp', 'diproses', 'siap_diambil'])
+            ->orderBy('deadline_produksi')
+            ->get();
+        $pendingOrders = $activeOrders->where('status', 'menunggu_dp');
+        $monthlyRevenue = $statsService->getMonthlyRevenue(6);
+        $revenueLabels = array_column($monthlyRevenue, 'label');
+        $revenueTotals = array_column($monthlyRevenue, 'total_omzet');
 
-        try {
-            $response = $this->internalApiRequest($request)
-                ->get(config('services.internal_api.base_url').'/api/stats');
-
-            if ($response->successful()) {
-                $data = $response->json();
-                $validStats = is_array($data);
-
-                foreach (array_keys($stats) as $key) {
-                    $validStats = $validStats
-                        && array_key_exists($key, $data)
-                        && is_numeric($data[$key]);
-                }
-
-                if ($validStats) {
-                    foreach (array_keys($stats) as $key) {
-                        $stats[$key] = (int) $data[$key];
-                    }
-                    $apiAvailable = true;
-                } else {
-                    Log::warning('Internal stats API returned an invalid response.');
-                }
-            } else {
-                Log::warning('Internal stats API request failed.', [
-                    'status' => $response->status(),
-                ]);
-            }
-        } catch (ConnectionException $exception) {
-            Log::warning('Internal stats API is unavailable.', [
-                'exception' => $exception,
-            ]);
-        }
-
-        return view('dashboard', compact('stats', 'apiAvailable'));
+        return view('dashboard', compact(
+            'stats',
+            'pendingOrders',
+            'activeOrders',
+            'revenueLabels',
+            'revenueTotals',
+        ));
     }
 }

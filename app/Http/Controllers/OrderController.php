@@ -5,59 +5,33 @@ namespace App\Http\Controllers;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
-use Illuminate\Http\Client\ConnectionException;
+use App\Services\OrderReportService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 class OrderController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $orders = Order::with(['customer', 'user', 'orderItems.product'])->latest()->paginate(10);
+        $tab = $request->validate(['tab' => 'sometimes|in:aktif,selesai'])['tab'] ?? 'aktif';
+        $activeStatuses = ['menunggu_dp', 'diproses', 'siap_diambil'];
+        $completedStatuses = ['selesai', 'dibatalkan'];
+        $activeCount = Order::whereIn('status', $activeStatuses)->count();
+        $completedCount = Order::whereIn('status', $completedStatuses)->count();
+        $orders = Order::with(['customer', 'user', 'orderItems.product'])
+            ->whereIn('status', $tab === 'aktif' ? $activeStatuses : $completedStatuses)
+            ->when($tab === 'aktif', fn ($query) => $query->orderBy('deadline_produksi'))
+            ->when($tab === 'selesai', fn ($query) => $query->latest('updated_at'))
+            ->paginate(10)
+            ->withQueryString();
 
-        return view('orders.index', compact('orders'));
+        return view('orders.index', compact('orders', 'tab', 'activeCount', 'completedCount'));
     }
 
-    public function report(Request $request)
+    public function report(OrderReportService $reportService)
     {
-        $page = $request->validate(['page' => 'sometimes|integer|min:1'])['page'] ?? 1;
-        $body = ['data' => [], 'meta' => null];
-        $apiAvailable = false;
-
-        try {
-            $response = $this->internalApiRequest($request)
-                ->get(config('services.internal_api.base_url').'/api/orders', ['page' => $page]);
-
-            if ($response->successful()) {
-                $data = $response->json();
-                $validResponse = is_array($data)
-                    && isset($data['data'], $data['meta'])
-                    && is_array($data['data'])
-                    && is_array($data['meta'])
-                    && isset($data['meta']['current_page'], $data['meta']['last_page'])
-                    && is_numeric($data['meta']['current_page'])
-                    && is_numeric($data['meta']['last_page']);
-
-                if ($validResponse) {
-                    $body = $data;
-                    $apiAvailable = true;
-                } else {
-                    Log::warning('Internal orders API returned an invalid response.');
-                }
-            } else {
-                Log::warning('Internal orders API request failed.', ['status' => $response->status()]);
-            }
-        } catch (ConnectionException $exception) {
-            Log::warning('Internal orders API is unavailable.', ['exception' => $exception]);
-        }
-
-        return view('orders.report', [
-            'orders' => $body['data'],
-            'meta' => $body['meta'],
-            'apiAvailable' => $apiAvailable,
-        ]);
+        return view('orders.report', ['orders' => $reportService->getPaginatedOrders()]);
     }
 
     public function create()

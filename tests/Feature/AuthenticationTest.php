@@ -88,9 +88,13 @@ class AuthenticationTest extends TestCase
             ->assertDontSee(route('categories.index'));
 
         $this->actingAs($admin)
-            ->get(route('categories.index'))
+            ->get(route('products.index'))
             ->assertOk()
             ->assertSee(route('categories.index'));
+
+        $this->actingAs($admin)
+            ->get(route('categories.index'))
+            ->assertOk();
     }
 
     public function test_petugas_can_manage_orders_and_customers_but_not_catalog_or_reports(): void

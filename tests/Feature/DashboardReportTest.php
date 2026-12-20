@@ -2,124 +2,165 @@
 
 namespace Tests\Feature;
 
+use App\Models\Category;
+use App\Models\Customer;
+use App\Models\Order;
+use App\Models\Product;
 use App\Models\User;
+use App\Services\StatsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Http\Client\Request as ClientRequest;
-use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class DashboardReportTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_dashboard_displays_statistics_fetched_from_internal_api(): void
+    public function test_dashboard_displays_local_stats_tasks_active_orders_and_revenue_chart(): void
     {
-        $user = User::factory()->create(['role' => 'admin']);
-        $baseUrl = config('services.internal_api.base_url');
-        Http::fake([
-            $baseUrl.'/api/stats' => Http::response([
-                'total_produk' => 4,
-                'total_pelanggan' => 15,
-                'order_aktif' => 3,
-                'omzet_bulan_ini' => 125000,
-            ]),
+        $admin = User::factory()->create(['role' => 'admin']);
+        $customer = $this->createCustomer();
+        $staff = User::factory()->create(['role' => 'petugas']);
+        Category::create(['nama_kategori' => 'Produk Uji']);
+        Product::create([
+            'kode_sku' => 'KYT-TEST-01',
+            'nama_produk' => 'Produk Uji',
+            'varian' => 'Merah',
+            'harga_satuan' => 125000,
+            'stok_bahan' => 10,
+            'category_id' => Category::firstOrFail()->id,
         ]);
+        $this->createOrder($customer, $staff, 'menunggu_dp', today()->toDateString(), 125000, 'KYT-TEST-ORDER');
+        $this->createOrder($customer, $staff, 'dibatalkan', today()->toDateString(), 90000, 'KYT-TEST-CANCELLED');
 
-        $this->actingAs($user)
+        $this->actingAs($admin)
             ->get(route('dashboard'))
             ->assertOk()
             ->assertSee('Total Produk')
             ->assertSee('Total Pelanggan')
             ->assertSee('Order Aktif')
             ->assertSee('Rp 125.000')
-            ->assertSee(route('orders.report'));
-
-        Http::assertSent(fn (ClientRequest $request) => $request->url() === $baseUrl.'/api/stats');
+            ->assertSee('Belum diproses')
+            ->assertSee('KYT-TEST-ORDER')
+            ->assertSee('Nama Pelanggan Uji')
+            ->assertSee('Invoice belum jadi')
+            ->assertSee('Otomatisasi status invoice akan aktif di Patch 2')
+            ->assertSee('Grafik Omzet Bulanan')
+            ->assertSee('https://cdn.jsdelivr.net/npm/chart.js')
+            ->assertDontSee('API statistik tidak tersedia');
     }
 
-    public function test_report_displays_api_orders_and_uses_requested_page(): void
+    public function test_report_reads_paginated_orders_from_database(): void
     {
-        $user = User::factory()->create(['role' => 'admin']);
-        $baseUrl = config('services.internal_api.base_url');
-        Http::fake([
-            $baseUrl.'/api/orders*' => Http::response([
-                'data' => [[
-                    'id' => 12,
-                    'kode_order' => 'KYT-20261118-01',
-                    'customer' => ['id' => 3, 'nama' => 'Pelanggan Demo'],
-                    'petugas' => ['id' => 2, 'name' => 'Petugas Demo'],
-                    'items' => [['product_id' => 9, 'nama_produk' => 'Button Pin', 'jumlah' => 3]],
-                    'tanggal_order' => '2026-11-18',
-                    'deadline_produksi' => '2026-11-25',
-                    'total_harga' => 36000,
-                    'status' => 'diproses',
-                ]],
-                'meta' => ['current_page' => 2, 'last_page' => 3],
-            ]),
-        ]);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $customer = $this->createCustomer();
+        $staff = User::factory()->create(['role' => 'petugas']);
 
-        $this->actingAs($user)
+        for ($index = 1; $index <= 11; $index++) {
+            $this->createOrder(
+                $customer,
+                $staff,
+                'diproses',
+                today()->toDateString(),
+                36000,
+                sprintf('KYT-REPORT-%02d', $index),
+            );
+        }
+
+        $this->actingAs($admin)
             ->get(route('orders.report', ['page' => 2]))
             ->assertOk()
-            ->assertSee('Pelanggan Demo')
-            ->assertSee('Petugas Demo')
-            ->assertSee('Button Pin')
+            ->assertSee('Nama Pelanggan Uji')
+            ->assertSee('Petugas')
             ->assertSee('Rp 36.000')
-            ->assertSee('Halaman 2 dari 3')
-            ->assertSee(route('orders.report', ['page' => 1]))
-            ->assertSee(route('orders.report', ['page' => 3]));
-
-        Http::assertSent(fn (ClientRequest $request) => $request->url() === $baseUrl.'/api/orders?page=2');
+            ->assertSee('Halaman 2 dari 2')
+            ->assertSee(route('orders.report', ['page' => 1]));
     }
 
-    public function test_dashboard_forwards_the_session_cookie_to_the_local_api(): void
+    public function test_order_tabs_filter_statuses_show_counts_and_keep_tab_in_pagination(): void
     {
-        $user = User::factory()->create(['role' => 'admin']);
-        $baseUrl = config('services.internal_api.base_url');
-        $cookie = config('session.cookie').'=encrypted-session-value';
-        Http::fake([$baseUrl.'/api/stats' => Http::response([
-            'total_produk' => 0,
-            'total_pelanggan' => 0,
-            'order_aktif' => 0,
-            'omzet_bulan_ini' => 0,
-        ])]);
+        $staff = User::factory()->create(['role' => 'petugas']);
+        $customer = $this->createCustomer();
 
-        $this->actingAs($user)
-            ->withHeader('Cookie', $cookie)
-            ->get(route('dashboard'))
-            ->assertOk();
+        for ($index = 1; $index <= 11; $index++) {
+            $this->createOrder(
+                $customer,
+                $staff,
+                'diproses',
+                today()->addDays($index)->toDateString(),
+                1000,
+                sprintf('KYT-ACTIVE-%02d', $index),
+            );
+        }
+        $this->createOrder($customer, $staff, 'selesai', today()->toDateString(), 1000, 'KYT-DONE');
+        $this->createOrder($customer, $staff, 'dibatalkan', today()->toDateString(), 1000, 'KYT-CANCELLED');
 
-        Http::assertSent(fn (ClientRequest $request) => $request->header('Cookie') === [$cookie]);
-    }
-
-    public function test_dashboard_and_report_show_fallback_when_internal_api_cannot_connect(): void
-    {
-        $user = User::factory()->create(['role' => 'admin']);
-        Http::fake(fn () => throw new ConnectionException('Connection refused.'));
-
-        $this->actingAs($user)
-            ->get(route('dashboard'))
+        $this->actingAs($staff)
+            ->get(route('orders.index'))
             ->assertOk()
-            ->assertSee('API statistik tidak tersedia')
-            ->assertSee('Total Produk')
-            ->assertSee('Omzet Bulan Ini');
+            ->assertSee('KYT-ACTIVE-01')
+            ->assertDontSee('KYT-DONE')
+            ->assertSee('>11</span>', false)
+            ->assertSee('tab=aktif');
 
-        $this->get(route('orders.report'))
+        $this->get(route('orders.index', ['tab' => 'selesai']))
             ->assertOk()
-            ->assertSee('API laporan tidak tersedia')
-            ->assertSee('Belum ada order.');
+            ->assertSee('KYT-DONE')
+            ->assertSee('KYT-CANCELLED')
+            ->assertDontSee('KYT-ACTIVE-01')
+            ->assertSee('>2</span>', false);
     }
 
-    public function test_dashboard_and_report_show_fallback_for_unsuccessful_api_responses(): void
+    public function test_monthly_revenue_groups_dates_and_excludes_cancelled_and_old_orders(): void
     {
-        $user = User::factory()->create(['role' => 'admin']);
-        Http::fake(['*' => Http::response(['message' => 'Unavailable'], 503)]);
+        $staff = User::factory()->create(['role' => 'petugas']);
+        $customer = $this->createCustomer();
+        $this->createOrder($customer, $staff, 'diproses', now()->subMonths(5)->startOfMonth()->toDateString(), 25000);
+        $this->createOrder($customer, $staff, 'menunggu_dp', today()->toDateString(), 125000);
+        $this->createOrder($customer, $staff, 'dibatalkan', today()->toDateString(), 90000);
+        $this->createOrder($customer, $staff, 'selesai', now()->subMonths(6)->startOfMonth()->toDateString(), 50000);
 
-        $this->actingAs($user)->get(route('dashboard'))
-            ->assertOk()->assertSee('API statistik tidak tersedia');
-        $this->get(route('orders.report'))
-            ->assertOk()->assertSee('API laporan tidak tersedia')
-            ->assertSee('Belum ada order.');
+        $monthlyRevenue = app(StatsService::class)->getMonthlyRevenue(6);
+        $monthLabels = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'];
+        $firstMonth = now()->subMonths(5);
+
+        $this->assertCount(6, $monthlyRevenue);
+        $this->assertSame(
+            $monthLabels[$firstMonth->month - 1].' '.$firstMonth->year,
+            $monthlyRevenue[0]['label'],
+        );
+        $this->assertSame(25000, $monthlyRevenue[0]['total_omzet']);
+        $this->assertSame(125000, $monthlyRevenue[5]['total_omzet']);
+    }
+
+    private function createCustomer(): Customer
+    {
+        return Customer::create([
+            'nama' => 'Nama Pelanggan Uji',
+            'instansi_komunitas' => 'Komunitas Uji',
+            'email' => 'pelanggan-'.uniqid().'@example.test',
+            'nomor_telepon' => '08123456789',
+            'alamat' => 'Alamat Uji',
+            'tier' => 'komunitas',
+            'status' => 'aktif',
+        ]);
+    }
+
+    private function createOrder(
+        Customer $customer,
+        User $staff,
+        string $status,
+        string $orderDate,
+        int $total,
+        ?string $code = null,
+    ): Order {
+        return Order::create([
+            'kode_order' => $code ?? 'KYT-TEST-'.uniqid(),
+            'customer_id' => $customer->id,
+            'user_id' => $staff->id,
+            'tanggal_order' => $orderDate,
+            'deadline_produksi' => today()->addWeek()->toDateString(),
+            'total_harga' => $total,
+            'status' => $status,
+        ]);
     }
 }

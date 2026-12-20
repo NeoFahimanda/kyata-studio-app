@@ -5,7 +5,10 @@
 @section('content')
     <h1>Produk Merchandise</h1>
     @if (auth()->user()->role === 'admin')
-        <p><a href="{{ route('products.create') }}" class="btn">+ Tambah Produk</a></p>
+        <p>
+            <a href="{{ route('products.create') }}" class="btn">+ Tambah Produk</a>
+            <a href="{{ route('categories.index') }}" class="btn btn-muted">Kelola Kategori</a>
+        </p>
     @endif
     <table>
         <thead><tr><th>SKU</th><th>Produk</th><th>Varian</th><th>Kategori</th><th>Harga</th><th>Stok</th><th>Aksi</th></tr></thead>

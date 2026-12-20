@@ -4,11 +4,7 @@
 
 @section('content')
     <h1>Dashboard</h1>
-    <p>Ringkasan dari <code>GET /api/stats</code>. Omzet bulan ini menjumlah order non-batal berdasarkan tanggal order.</p>
-
-    @unless ($apiAvailable)
-        <div class="alert-warning">API statistik tidak tersedia. Nilai sementara ditampilkan sebagai 0.</div>
-    @endunless
+    <p>Ringkasan operasional Kyata Art Studio.</p>
 
     <div class="stats-grid">
         <div class="stat-card"><div class="value">{{ $stats['total_produk'] }}</div><div class="label">Total Produk</div></div>
@@ -17,7 +13,84 @@
         <div class="stat-card"><div class="value">Rp {{ number_format($stats['omzet_bulan_ini'], 0, ',', '.') }}</div><div class="label">Omzet Bulan Ini</div></div>
     </div>
 
-    <p style="margin-top: 24px;">
-        <a href="{{ route('orders.report') }}" class="btn">Lihat Laporan Produksi &amp; Omzet</a>
-    </p>
+    <section class="dashboard-section">
+        <h2>Task Pengerjaan</h2>
+        <div class="dashboard-grid">
+            <div class="dashboard-panel">
+                <h3>Belum diproses</h3>
+                @forelse ($pendingOrders as $order)
+                    <div class="dashboard-list-row">
+                        <div><strong>{{ $order->kode_order }}</strong><small>{{ $order->customer?->nama ?? '-' }}</small></div>
+                        <a class="btn btn-sm btn-muted" href="{{ route('orders.show', $order) }}">Detail</a>
+                    </div>
+                @empty
+                    <p class="dashboard-empty">Tidak ada order yang menunggu DP.</p>
+                @endforelse
+            </div>
+            <div class="dashboard-panel">
+                <h3>Invoice belum jadi</h3>
+                <p>Otomatisasi status invoice akan aktif di Patch 2.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="dashboard-section">
+        <h2>Pesanan Aktif</h2>
+        <div class="dashboard-panel dashboard-table-wrap">
+            <table>
+                <thead><tr><th>Kode Order</th><th>Pelanggan</th><th>Deadline</th><th>Status</th><th>Aksi</th></tr></thead>
+                <tbody>
+                @forelse ($activeOrders as $order)
+                    <tr>
+                        <td>{{ $order->kode_order }}</td>
+                        <td>{{ $order->customer?->nama ?? '-' }}</td>
+                        <td>{{ $order->deadline_produksi->format('d/m/Y') }}</td>
+                        <td><span class="badge badge-{{ $order->status }}">{{ str_replace('_', ' ', ucfirst($order->status)) }}</span></td>
+                        <td><a class="btn btn-sm btn-muted" href="{{ route('orders.show', $order) }}">Detail</a></td>
+                    </tr>
+                @empty
+                    <tr><td colspan="5">Tidak ada pesanan aktif.</td></tr>
+                @endforelse
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="dashboard-section">
+        <h2>Grafik Omzet Bulanan</h2>
+        <div class="dashboard-panel chart-panel">
+            <canvas id="monthly-revenue-chart" aria-label="Grafik omzet bulanan" role="img"></canvas>
+        </div>
+    </section>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        const formatRupiah = value => 'Rp ' + new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(value);
+
+        new Chart(document.getElementById('monthly-revenue-chart'), {
+            type: 'bar',
+            data: {
+                labels: @json($revenueLabels),
+                datasets: [{
+                    label: 'Omzet',
+                    data: @json($revenueTotals),
+                    backgroundColor: '#5875bc',
+                    borderRadius: 6,
+                }],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { callback: value => formatRupiah(value) },
+                    },
+                },
+                plugins: {
+                    tooltip: { callbacks: { label: context => formatRupiah(context.raw) } },
+                },
+            },
+        });
+    </script>
 @endsection

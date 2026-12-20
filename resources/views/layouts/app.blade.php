@@ -14,9 +14,19 @@
         .sidebar-brand img { display: block; width: 190px; height: auto; }
         .sidebar-heading { margin: 0 12px 12px; color: #b2c0dc; font-size: 10px; font-weight: 700; letter-spacing: .16em; }
         .sidebar-nav { display: grid; gap: 5px; }
-        .sidebar-nav a, .sidebar-profile { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 11px; color: #cbd4e4; font-size: 14px; text-decoration: none; transition: background .2s, color .2s; }
-        .sidebar-nav a:hover, .sidebar-profile:hover { background: rgba(255,255,255,.08); color: #fff; }
+        .sidebar-nav a, .sidebar-nav summary, .sidebar-profile { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 11px; color: #cbd4e4; font-size: 14px; text-decoration: none; transition: background .2s, color .2s; }
+        .sidebar-nav a:hover, .sidebar-nav summary:hover, .sidebar-profile:hover { background: rgba(255,255,255,.08); color: #fff; }
         .sidebar-nav a.active, .sidebar-profile.active { background: #354c78; color: #fff; font-weight: 600; }
+        .sidebar-stock { min-width: 0; }
+        .sidebar-stock summary { cursor: pointer; list-style: none; }
+        .sidebar-stock summary::-webkit-details-marker { display: none; }
+        .sidebar-stock[open] > summary { background: #354c78; color: #fff; font-weight: 600; }
+        .sidebar-chevron { margin-left: auto; font-size: 16px; transition: transform .2s; }
+        .sidebar-stock[open] .sidebar-chevron { transform: rotate(180deg); }
+        .sidebar-subnav { display: grid; gap: 4px; padding: 5px 0 2px 18px; }
+        .sidebar-nav .sidebar-subnav a { min-height: 38px; padding-left: 14px; font-size: 13px; }
+        .sidebar-placeholder { display: grid; gap: 2px; padding: 7px 12px 7px 14px; border-radius: 9px; color: #cbd4e4; font-size: 13px; }
+        .sidebar-placeholder small { color: #b2c0dc; font-size: 10px; line-height: 1.4; }
         .nav-icon { display: block; flex: 0 0 20px; width: 20px; height: 20px; }
         .sidebar-account { display: grid; gap: 8px; margin-top: auto; padding-top: 20px; border-top: 1px solid rgba(255,255,255,.13); }
         .account-name { padding: 0 12px 8px; color: #e4e9f4; font-size: 13px; }
@@ -39,6 +49,25 @@
         .stat-card { min-width: 0; padding: 22px; border: 1px solid #e0e6f0; border-radius: 16px; background: #fff; box-shadow: 0 5px 16px rgba(30, 48, 82, .045); }
         .stat-card .value { color: #5875bc; font-size: clamp(24px, 3vw, 32px); font-weight: 750; letter-spacing: -.04em; }
         .stat-card .label { margin-top: 5px; color: #74829a; font-size: 13px; }
+        .dashboard-section { margin-top: 32px; }
+        .dashboard-section h2 { margin: 0 0 14px; font-size: 20px; }
+        .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+        .dashboard-panel { min-width: 0; padding: 18px; border: 1px solid #e0e6f0; border-radius: 16px; background: #fff; }
+        .dashboard-panel h3 { margin: 0 0 12px; font-size: 15px; }
+        .dashboard-list-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; border-top: 1px solid #e7ebf3; }
+        .dashboard-list-row > div { min-width: 0; }
+        .dashboard-list-row strong, .dashboard-list-row small { display: block; }
+        .dashboard-list-row strong { color: #24334e; font-size: 13px; }
+        .dashboard-list-row small { color: #74829a; font-size: 12px; }
+        .dashboard-empty, .dashboard-panel > p { margin: 0; font-size: 13px; }
+        .dashboard-table-wrap { overflow-x: auto; padding: 0 14px 14px; }
+        .dashboard-table-wrap table { min-width: 620px; }
+        .dashboard-table-wrap td { white-space: nowrap; }
+        .chart-panel { height: 320px; }
+        .order-tabs { display: flex; gap: 8px; margin: 22px 0 12px; }
+        .order-tabs a { display: inline-flex; align-items: center; gap: 8px; padding: 8px 13px; border: 1px solid #dce5f4; border-radius: 10px; background: #fff; color: #465876; font-size: 13px; text-decoration: none; }
+        .order-tabs a.active { border-color: #5875bc; background: #edf1f8; color: #23365c; font-weight: 700; }
+        .tab-count { min-width: 22px; padding: 1px 6px; border-radius: 9999px; background: #e6ebf5; text-align: center; }
         .checkbox-list { display: grid; gap: 12px; margin-top: 14px; }
         .product-order-row { padding: 18px; border: 1px solid #e0e6f0; border-radius: 14px; background: #fff; transition: border-color .2s, background .2s, box-shadow .2s; }
         .product-order-row.is-selected { border-color: #5875bc; background: #f7f9ff; box-shadow: 0 0 0 3px rgba(88,117,188,.1); }
@@ -82,8 +111,12 @@
             .sidebar-brand { margin: 0 4px 16px; }
             .sidebar-brand img { width: 150px; }
             .sidebar-heading { margin: 0 4px 8px; }
-            .sidebar-nav { display: flex; overflow-x: auto; gap: 4px; padding-bottom: 6px; }
-            .sidebar-nav a { flex: 0 0 auto; min-height: 40px; padding: 0 10px; white-space: nowrap; }
+            .sidebar-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding-bottom: 6px; }
+            .sidebar-nav a, .sidebar-nav summary { min-height: 40px; padding: 0 10px; white-space: nowrap; }
+            .sidebar-nav > a { min-width: 0; }
+            .sidebar-stock { min-width: 0; }
+            .sidebar-subnav { padding-left: 8px; }
+            .sidebar-nav .sidebar-subnav a { white-space: normal; }
             .sidebar-account { grid-template-columns: 1fr auto auto; align-items: center; gap: 8px; margin-top: 12px; padding-top: 12px; }
             .account-name { padding: 0 4px; }
             .sidebar-profile { min-height: 38px; padding: 0 10px; }
@@ -93,6 +126,7 @@
             table { display: block; overflow-x: auto; white-space: nowrap; }
             .product-order-heading { flex-direction: column; gap: 8px; }
             .product-order-fields { grid-template-columns: 1fr; gap: 10px; padding-left: 30px; }
+            .chart-panel { height: 260px; }
         }
     </style>
 </head>

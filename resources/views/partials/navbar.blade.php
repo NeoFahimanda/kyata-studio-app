@@ -12,20 +12,24 @@
                 Dashboard
             </a>
         @endif
-        <a href="{{ route('products.index') }}" class="{{ request()->routeIs('products.*') ? 'active' : '' }}">
-            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="m3 7 9-4 9 4-9 5-9-5Z"/><path d="M3 7v10l9 4 9-4V7M12 12v9"/>
-            </svg>
-            Produk
-        </a>
-        @if (auth()->user()->role === 'admin')
-            <a href="{{ route('categories.index') }}" class="{{ request()->routeIs('categories.*') ? 'active' : '' }}">
+        <details class="sidebar-stock" {{ request()->routeIs('products.*', 'categories.*') ? 'open' : '' }}>
+            <summary>
                 <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M20 13 13 20 4 11V4h7l9 9Z"/><circle cx="8" cy="8" r="1"/>
+                    <path d="m3 7 9-4 9 4-9 5-9-5Z"/><path d="M3 7v10l9 4 9-4V7M12 12v9"/>
                 </svg>
-                Kategori
-            </a>
-        @endif
+                Stock
+                <span class="sidebar-chevron" aria-hidden="true">⌄</span>
+            </summary>
+            <div class="sidebar-subnav">
+                <a href="{{ route('products.index') }}" class="{{ request()->routeIs('products.*', 'categories.*') ? 'active' : '' }}" @if (request()->routeIs('products.*', 'categories.*')) aria-current="page" @endif>Produk Jual</a>
+                @if (auth()->user()->role === 'admin')
+                    <div class="sidebar-placeholder">
+                        Bahan Baku
+                        <small>Fitur tracking bahan baku akan hadir di Patch 3</small>
+                    </div>
+                @endif
+            </div>
+        </details>
         <a href="{{ route('customers.index') }}" class="{{ request()->routeIs('customers.*') ? 'active' : '' }}">
             <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
