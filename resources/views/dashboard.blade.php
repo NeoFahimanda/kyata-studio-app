@@ -21,7 +21,7 @@
                     <span class="task-marker" aria-hidden="true">!</span>
                     <div class="task-content">
                         <div class="task-heading">
-                            <span class="task-badge">{{ $task['type'] }}</span>
+                            <span class="task-badge task-badge-{{ $task['class'] }}">{{ $task['type'] }}</span>
                             <strong>{{ $task['title'] }}</strong>
                         </div>
                         <small class="task-meta">{{ $task['meta'] }}</small>

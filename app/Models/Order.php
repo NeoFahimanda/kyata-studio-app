@@ -8,6 +8,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Order extends Model
 {
+    public const PAYMENT_METHODS = [
+        'QRIS',
+        'Transfer Bank',
+        'Tunai / Cash',
+        'E-Wallet',
+    ];
+
     protected $fillable = [
         'kode_order',
         'customer_id',
@@ -17,6 +24,14 @@ class Order extends Model
         'tanggal_selesai',
         'total_harga',
         'status',
+        'invoice_number',
+        'invoice_generated_at',
+        'payment_status',
+        'payment_method',
+        'nominal_dp',
+        'payment_date',
+        'payment_due_date',
+        'ongkos_kirim',
     ];
 
     protected function casts(): array
@@ -26,7 +41,47 @@ class Order extends Model
             'deadline_produksi' => 'date',
             'tanggal_selesai' => 'date',
             'total_harga' => 'integer',
+            'invoice_generated_at' => 'datetime',
+            'payment_date' => 'date',
+            'payment_due_date' => 'date',
+            'nominal_dp' => 'integer',
+            'ongkos_kirim' => 'integer',
         ];
+    }
+
+    public function getGrandTotalAttribute(): int
+    {
+        return $this->total_harga + $this->ongkos_kirim;
+    }
+
+    public function getPaidAmountAttribute(): int
+    {
+        return match ($this->payment_status) {
+            'lunas' => $this->grand_total,
+            'dp' => min($this->nominal_dp, $this->grand_total),
+            default => 0,
+        };
+    }
+
+    public function getBalanceDueAttribute(): int
+    {
+        return max(0, $this->grand_total - $this->paid_amount);
+    }
+
+    public static function generateInvoiceNumber(): string
+    {
+        $year = now()->format('Y');
+        $prefix = "INV-{$year}-";
+        $nextNumber = static::where('invoice_number', 'like', $prefix.'%')
+            ->pluck('invoice_number')
+            ->map(fn (string $number) => (int) substr($number, strlen($prefix)))
+            ->max() + 1;
+
+        do {
+            $invoiceNumber = $prefix.str_pad((string) $nextNumber++, 3, '0', STR_PAD_LEFT);
+        } while (static::where('invoice_number', $invoiceNumber)->exists());
+
+        return $invoiceNumber;
     }
 
     public static function generateCode(): string

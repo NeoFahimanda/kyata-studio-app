@@ -1,11 +1,11 @@
 <?php
 
 use App\Http\Controllers\AuthController;
-use App\Http\Controllers\ProductController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\OrderController;
-use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -30,6 +30,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('admin')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
         Route::get('/orders/report', [OrderController::class, 'report'])->name('orders.report');
+        Route::get('/orders/report/pdf', [OrderController::class, 'exportReportPdf'])->name('orders.report.pdf');
         Route::resource('products', ProductController::class)->except(['index', 'show']);
         Route::resource('categories', CategoryController::class)->except(['show']);
         Route::prefix('admin')->group(function () {
@@ -42,6 +43,10 @@ Route::middleware('auth')->group(function () {
     Route::resource('products', ProductController::class)->only(['index', 'show']);
     Route::resource('customers', CustomerController::class);
     Route::resource('orders', OrderController::class)->only(['index', 'create', 'store', 'show']);
+    Route::put('/orders/{id}/payment', [OrderController::class, 'updatePayment'])
+        ->name('orders.payment');
+    Route::get('/orders/{id}/invoice', [OrderController::class, 'invoice'])
+        ->name('orders.invoice');
     Route::put('/orders/{id}/status', [OrderController::class, 'updateStatus'])
         ->name('orders.status');
 

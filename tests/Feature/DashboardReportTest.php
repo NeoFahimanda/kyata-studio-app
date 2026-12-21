@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\OrderReportService;
 use App\Services\StatsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -75,6 +76,8 @@ class DashboardReportTest extends TestCase
                 sprintf('KYT-REPORT-%02d', $index),
             );
         }
+
+        $this->assertCount(11, app(OrderReportService::class)->getOrders());
 
         $this->actingAs($admin)
             ->get(route('orders.report', ['page' => 2]))

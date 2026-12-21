@@ -6,8 +6,10 @@ use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
 use App\Services\OrderReportService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class OrderController extends Controller
@@ -29,9 +31,29 @@ class OrderController extends Controller
         return view('orders.index', compact('orders', 'tab', 'activeCount', 'completedCount'));
     }
 
-    public function report(OrderReportService $reportService)
+    public function report(Request $request, OrderReportService $reportService)
     {
-        return view('orders.report', ['orders' => $reportService->getPaginatedOrders()]);
+        [$month, $year] = $this->reportFilters($request);
+
+        return view('orders.report', [
+            'orders' => $reportService->getPaginatedOrders(month: $month, year: $year),
+            'summary' => $reportService->getSummary($month, $year),
+            'month' => $month,
+            'year' => $year,
+        ]);
+    }
+
+    public function exportReportPdf(Request $request, OrderReportService $reportService)
+    {
+        [$month, $year] = $this->reportFilters($request);
+        $orders = $reportService->getOrders($month, $year);
+
+        return Pdf::loadView('orders.report-pdf', [
+            'orders' => $orders,
+            'summary' => $reportService->getSummary($month, $year),
+            'month' => $month,
+            'year' => $year,
+        ])->setPaper('a4', 'landscape')->download('laporan-order.pdf');
     }
 
     public function create()
@@ -99,6 +121,67 @@ class OrderController extends Controller
         $order = Order::with(['customer', 'user', 'orderItems.product'])->findOrFail($id);
 
         return view('orders.show', compact('order'));
+    }
+
+    public function updatePayment(Request $request, string $id)
+    {
+        $validated = $request->validate([
+            'payment_status' => 'required|in:belum_lunas,dp,lunas',
+            'payment_method' => ['nullable', 'string', Rule::in(Order::PAYMENT_METHODS)],
+            'nominal_dp' => 'nullable|integer|min:0',
+            'payment_date' => 'nullable|date',
+            'payment_due_date' => 'nullable|date',
+            'ongkos_kirim' => 'nullable|integer|min:0',
+        ]);
+
+        $paymentStatus = $validated['payment_status'];
+        $order = Order::findOrFail($id);
+        $order->update([
+            'payment_status' => $paymentStatus,
+            'payment_method' => $validated['payment_method'] ?? null,
+            'nominal_dp' => $paymentStatus === 'belum_lunas' ? 0 : ($validated['nominal_dp'] ?? 0),
+            'payment_date' => $paymentStatus === 'lunas'
+                ? ($validated['payment_date'] ?? now()->toDateString())
+                : ($validated['payment_date'] ?? null),
+            'payment_due_date' => $validated['payment_due_date'] ?? null,
+            'ongkos_kirim' => $validated['ongkos_kirim'] ?? 0,
+        ]);
+
+        return redirect()->route('orders.show', $order)
+            ->with('success', 'Pembayaran dan ongkos kirim berhasil diperbarui.');
+    }
+
+    public function invoice(string $id)
+    {
+        $order = DB::transaction(function () use ($id) {
+            $order = Order::whereKey($id)->lockForUpdate()->firstOrFail();
+            abort_if($order->status === 'dibatalkan', 404, 'Invoice tidak tersedia untuk order dibatalkan.');
+
+            if (! $order->invoice_number) {
+                $order->invoice_number = Order::generateInvoiceNumber();
+            }
+            $order->invoice_generated_at = now();
+            $order->save();
+
+            return $order->load(['customer', 'user', 'orderItems.product']);
+        }, 3);
+
+        return Pdf::loadView('orders.invoice-pdf', compact('order'))
+            ->setPaper('a4', 'landscape')
+            ->download($order->invoice_number.'.pdf');
+    }
+
+    private function reportFilters(Request $request): array
+    {
+        $filters = $request->validate([
+            'month' => 'nullable|required_with:year|integer|between:1,12',
+            'year' => 'nullable|required_with:month|integer|digits:4|between:1000,9999',
+        ]);
+
+        return [
+            isset($filters['month']) ? (int) $filters['month'] : null,
+            isset($filters['year']) ? (int) $filters['year'] : null,
+        ];
     }
 
     public function updateStatus(Request $request, string $id)
