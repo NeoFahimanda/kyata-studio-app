@@ -4,7 +4,7 @@
 
 @section('content')
     <h1>{{ $customer->nama }}</h1>
-    <p><a href="{{ route('customers.index') }}">&larr; Kembali ke pelanggan</a></p>
+    <p><a class="btn btn-muted" href="{{ route('customers.index') }}">&larr; Kembali ke pelanggan</a></p>
     <table class="order-info">
         <tr><th>Instansi / Komunitas</th><td>{{ $customer->instansi_komunitas }}</td></tr>
         <tr><th>Email</th><td>{{ $customer->email }}</td></tr>

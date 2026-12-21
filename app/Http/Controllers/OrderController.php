@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\User;
 use App\Services\OrderReportService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -17,7 +18,7 @@ class OrderController extends Controller
     public function index(Request $request)
     {
         $tab = $request->validate(['tab' => 'sometimes|in:aktif,selesai'])['tab'] ?? 'aktif';
-        $activeStatuses = ['menunggu_dp', 'diproses', 'siap_diambil'];
+        $activeStatuses = ['menunggu_dp', 'diproses', 'siap_diambil', 'dikirim'];
         $completedStatuses = ['selesai', 'dibatalkan'];
         $activeCount = Order::whereIn('status', $activeStatuses)->count();
         $completedCount = Order::whereIn('status', $completedStatuses)->count();
@@ -60,14 +61,16 @@ class OrderController extends Controller
     {
         $customers = Customer::where('status', 'aktif')->orderBy('nama')->get();
         $products = Product::with('category')->orderBy('nama_produk')->get();
+        $staffUsers = User::orderBy('name')->get(['id', 'name']);
 
-        return view('orders.create', compact('customers', 'products'));
+        return view('orders.create', compact('customers', 'products', 'staffUsers'));
     }
 
     public function store(Request $request)
     {
         $validated = $request->validate([
             'customer_id' => 'required|integer|exists:customers,id',
+            'user_id' => 'nullable|integer|exists:users,id',
             'tanggal_order' => 'required|date',
             'deadline_produksi' => 'required|date|after_or_equal:tanggal_order',
             'items' => 'required|array|min:1',
@@ -80,7 +83,7 @@ class OrderController extends Controller
             $order = Order::create([
                 'kode_order' => Order::generateCode(),
                 'customer_id' => $validated['customer_id'],
-                'user_id' => auth()->id(),
+                'user_id' => $validated['user_id'] ?? auth()->id(),
                 'tanggal_order' => $validated['tanggal_order'],
                 'deadline_produksi' => $validated['deadline_produksi'],
                 'total_harga' => 0,
@@ -119,8 +122,39 @@ class OrderController extends Controller
     public function show(string $id)
     {
         $order = Order::with(['customer', 'user', 'orderItems.product'])->findOrFail($id);
+        $staffUsers = User::orderBy('name')->get(['id', 'name']);
 
-        return view('orders.show', compact('order'));
+        return view('orders.show', compact('order', 'staffUsers'));
+    }
+
+    public function updatePic(Request $request, string $id)
+    {
+        $validated = $request->validate([
+            'user_id' => 'required|integer|exists:users,id',
+        ]);
+        $order = Order::findOrFail($id);
+        $order->update(['user_id' => $validated['user_id']]);
+
+        return redirect()->route('orders.show', $order)->with('success', 'PIC order berhasil diperbarui.');
+    }
+
+    public function updateShipping(Request $request, string $id)
+    {
+        $validated = $request->validate([
+            'fulfillment_method' => ['nullable', 'string', Rule::in(Order::FULFILLMENT_METHODS)],
+            'courier_name' => 'nullable|string|max:100',
+            'tracking_number' => 'nullable|string|max:100',
+        ]);
+        if (($validated['fulfillment_method'] ?? null) === 'Pickup') {
+            $validated['courier_name'] = null;
+            $validated['tracking_number'] = null;
+        } elseif (($validated['fulfillment_method'] ?? null) === 'COD') {
+            $validated['tracking_number'] = null;
+        }
+        $order = Order::findOrFail($id);
+        $order->update($validated);
+
+        return redirect()->route('orders.show', $order)->with('success', 'Informasi pengiriman berhasil diperbarui.');
     }
 
     public function updatePayment(Request $request, string $id)
@@ -187,7 +221,7 @@ class OrderController extends Controller
     public function updateStatus(Request $request, string $id)
     {
         $validated = $request->validate([
-            'status' => 'required|in:menunggu_dp,diproses,siap_diambil,selesai,dibatalkan',
+            'status' => 'required|in:menunggu_dp,diproses,siap_diambil,dikirim,selesai,dibatalkan',
         ]);
 
         DB::transaction(function () use ($id, $validated) {
@@ -196,7 +230,8 @@ class OrderController extends Controller
             $allowed = [
                 'menunggu_dp' => ['diproses', 'dibatalkan'],
                 'diproses' => ['siap_diambil'],
-                'siap_diambil' => ['selesai'],
+                'siap_diambil' => ['dikirim', 'selesai'],
+                'dikirim' => ['selesai'],
                 'selesai' => [],
                 'dibatalkan' => [],
             ];
@@ -204,6 +239,12 @@ class OrderController extends Controller
             if (! in_array($nextStatus, $allowed[$order->status], true)) {
                 throw ValidationException::withMessages([
                     'status' => 'Perubahan status order tidak diizinkan.',
+                ]);
+            }
+
+            if ($nextStatus === 'selesai' && $order->payment_status !== 'lunas') {
+                throw ValidationException::withMessages([
+                    'status' => 'Order belum dapat diselesaikan sebelum pembayaran lunas.',
                 ]);
             }
 

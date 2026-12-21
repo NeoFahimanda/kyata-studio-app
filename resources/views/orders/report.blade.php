@@ -33,7 +33,7 @@
                 <td>{{ $order->kode_order }}</td><td>{{ $order->customer?->nama ?? '-' }}</td><td>{{ $order->user?->name ?? '-' }}</td>
                 <td>@forelse ($order->orderItems as $item){{ $item->product?->nama_produk ?? '-' }} × {{ $item->jumlah }}@if (!$loop->last), @endif @empty - @endforelse</td>
                 <td>{{ $order->tanggal_order->format('d/m/Y') }}</td><td>{{ $order->deadline_produksi->format('d/m/Y') }}</td>
-                <td>Rp {{ number_format($order->total_harga, 0, ',', '.') }}</td>
+                <td>Rp {{ number_format($order->grand_total, 0, ',', '.') }}</td>
                 <td><span class="badge badge-{{ $order->status }}">{{ str_replace('_', ' ', ucfirst($order->status)) }}</span></td>
             </tr>
         @empty

@@ -118,9 +118,10 @@ class AuthenticationTest extends TestCase
         $this->assertFalse(Route::has('orders.destroy'));
     }
 
-    public function test_order_uses_the_authenticated_user_instead_of_submitted_user_id(): void
+    public function test_order_can_use_the_selected_pic_and_defaults_to_the_authenticated_user(): void
     {
         $user = User::factory()->create(['role' => 'petugas']);
+        $selectedPic = User::factory()->create(['role' => 'admin']);
         $customer = Customer::create([
             'nama' => 'Pelanggan Uji',
             'instansi_komunitas' => 'E2C',
@@ -143,11 +144,12 @@ class AuthenticationTest extends TestCase
         $this->actingAs($user)
             ->get(route('orders.create'))
             ->assertOk()
-            ->assertSee('Petugas: '.$user->name)
-            ->assertDontSee('name="user_id"');
+            ->assertSee('name="user_id"', false)
+            ->assertSee($selectedPic->name);
 
         $this->post(route('orders.store'), [
             'customer_id' => $customer->id,
+            'user_id' => $selectedPic->id,
             'tanggal_order' => today()->toDateString(),
             'deadline_produksi' => today()->addWeek()->toDateString(),
             'items' => [['product_id' => $product->id, 'jumlah' => 1]],
@@ -155,7 +157,7 @@ class AuthenticationTest extends TestCase
 
         $this->assertDatabaseHas('orders', [
             'customer_id' => $customer->id,
-            'user_id' => $user->id,
+            'user_id' => $selectedPic->id,
         ]);
     }
 

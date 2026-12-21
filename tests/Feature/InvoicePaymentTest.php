@@ -79,6 +79,99 @@ class InvoicePaymentTest extends TestCase
         $this->assertSame(0, $order->balance_due);
     }
 
+    public function test_pic_and_shipping_can_be_updated_with_validated_values(): void
+    {
+        $staff = User::factory()->create(['role' => 'petugas']);
+        $newPic = User::factory()->create(['role' => 'admin']);
+        $order = $this->createOrder($staff);
+
+        $this->actingAs($staff)
+            ->get(route('orders.create'))
+            ->assertOk()
+            ->assertSee('name="user_id"', false)
+            ->assertSee($newPic->name);
+        $this->get(route('orders.show', $order))
+            ->assertOk()
+            ->assertSee('btn-status-diproses', false)
+            ->assertSee('<dialog class="confirm-dialog" id="confirm-dialog"', false)
+            ->assertSee('data-confirm-title="Konfirmasi perubahan status"', false)
+            ->assertSee('data-confirm-message="Ubah status menjadi diproses?"', false)
+            ->assertSee('dialog.showModal()', false)
+            ->assertDontSee('onclick="return confirm(', false)
+            ->assertSee('<details class="order-more-info">', false)
+            ->assertSee('More info order')
+            ->assertSeeInOrder([
+                'Perbarui Status',
+                'More info order',
+                'Cetak / Download Invoice PDF',
+                'Rincian Produk',
+                'Perbarui PIC',
+                'Pengiriman & Distribusi',
+                'Perbarui Pembayaran & Ongkir',
+            ]);
+
+        $this->put(route('orders.pic', $order), ['user_id' => $newPic->id])
+            ->assertRedirect(route('orders.show', $order));
+        $this->put(route('orders.shipping', $order), [
+            'fulfillment_method' => 'Ekspedisi',
+            'courier_name' => 'JNE',
+            'tracking_number' => 'JP123456789',
+        ])->assertRedirect(route('orders.show', $order));
+
+        $this->assertDatabaseHas('orders', [
+            'id' => $order->id,
+            'user_id' => $newPic->id,
+            'fulfillment_method' => 'Ekspedisi',
+            'courier_name' => 'JNE',
+            'tracking_number' => 'JP123456789',
+        ]);
+        $this->put(route('orders.shipping', $order), [
+            'fulfillment_method' => 'Instant Delivery',
+        ])->assertSessionHasErrors('fulfillment_method');
+
+        $this->put(route('orders.shipping', $order), [
+            'fulfillment_method' => 'Pickup',
+            'courier_name' => 'JNE',
+            'tracking_number' => 'OLD-TRACKING',
+        ])->assertRedirect();
+        $this->assertDatabaseHas('orders', [
+            'id' => $order->id,
+            'fulfillment_method' => 'Pickup',
+            'courier_name' => null,
+            'tracking_number' => null,
+        ]);
+        $pickupPage = $this->get(route('orders.show', $order));
+        $this->assertMatchesRegularExpression(
+            '/data-shipping-field="courier"\s+hidden\s*>Kurir/',
+            $pickupPage->getContent(),
+        );
+        $this->assertMatchesRegularExpression(
+            '/data-shipping-field="tracking"\s+hidden\s*>No\. Resi/',
+            $pickupPage->getContent(),
+        );
+
+        $this->put(route('orders.shipping', $order), [
+            'fulfillment_method' => 'COD',
+            'courier_name' => 'GoSend',
+            'tracking_number' => 'NOT-USED',
+        ])->assertRedirect();
+        $this->assertDatabaseHas('orders', [
+            'id' => $order->id,
+            'fulfillment_method' => 'COD',
+            'courier_name' => 'GoSend',
+            'tracking_number' => null,
+        ]);
+        $codPage = $this->get(route('orders.show', $order));
+        $this->assertDoesNotMatchRegularExpression(
+            '/data-shipping-field="courier"\s+hidden\s*>Kurir/',
+            $codPage->getContent(),
+        );
+        $this->assertMatchesRegularExpression(
+            '/data-shipping-field="tracking"\s+hidden\s*>No\. Resi/',
+            $codPage->getContent(),
+        );
+    }
+
     public function test_invoice_download_generates_number_and_timestamp_and_rejects_cancelled_orders(): void
     {
         $staff = User::factory()->create(['role' => 'petugas']);
@@ -124,6 +217,11 @@ class InvoicePaymentTest extends TestCase
             'payment_status' => 'dp',
             'invoice_generated_at' => now(),
         ]);
+        $adminFollowUp = $this->createOrder(User::factory()->create(), 'selesai', [
+            'kode_order' => 'KYT-TASK-ADMIN',
+            'payment_status' => 'dp',
+            'payment_due_date' => today()->subDay(),
+        ]);
         $this->createOrder(User::factory()->create(), 'dibatalkan', [
             'kode_order' => 'KYT-TASK-CANCELLED',
         ]);
@@ -134,8 +232,12 @@ class InvoicePaymentTest extends TestCase
             ->assertSee('Belum diproses')
             ->assertSee('Invoice belum dicetak')
             ->assertSee('Menunggu pelunasan')
+            ->assertSee('Jatuh tempo pembayaran terlewat')
+            ->assertSee('Perlu Administrasi (Order Selesai)')
+            ->assertSee('PIC:')
             ->assertSee(route('orders.show', $pending))
             ->assertSee(route('orders.invoice', $invoice))
+            ->assertSee(route('orders.show', $adminFollowUp))
             ->assertDontSee('KYT-TASK-CANCELLED');
     }
 

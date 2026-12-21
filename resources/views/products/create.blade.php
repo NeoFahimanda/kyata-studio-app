@@ -4,7 +4,7 @@
 
 @section('content')
     <h1>Tambah Produk</h1>
-    <p><a href="{{ route('products.index') }}">&larr; Kembali ke produk</a></p>
+    <p><a class="btn btn-muted" href="{{ route('products.index') }}">&larr; Kembali ke produk</a></p>
     <form action="{{ route('products.store') }}" method="POST">
         @csrf
         <label for="kode_sku">Kode SKU</label>
@@ -32,6 +32,6 @@
         @error('category_id') <div class="error">{{ $message }}</div> @enderror
         <label for="foto_produk">Foto Produk (URL opsional)</label>
         <input name="foto_produk" id="foto_produk" value="{{ old('foto_produk') }}">
-        <button type="submit" class="btn" style="margin-top: 20px;">Simpan Produk</button>
+        <button type="submit" class="btn">Simpan Produk</button>
     </form>
 @endsection

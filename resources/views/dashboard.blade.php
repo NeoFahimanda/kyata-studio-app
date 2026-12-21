@@ -24,7 +24,7 @@
                             <span class="task-badge task-badge-{{ $task['class'] }}">{{ $task['type'] }}</span>
                             <strong>{{ $task['title'] }}</strong>
                         </div>
-                        <small class="task-meta">{{ $task['meta'] }}</small>
+                        <small class="task-meta">{{ $task['meta'] }} · PIC: {{ $task['pic'] }}</small>
                     </div>
                     <a class="btn btn-sm btn-muted" href="{{ $task['url'] }}">{{ $task['action'] }}</a>
                 </div>
@@ -33,6 +33,27 @@
             @endforelse
         </div>
     </section>
+
+    @if ($adminFollowUps->isNotEmpty())
+        <section class="dashboard-section">
+            <h2>Perlu Administrasi (Order Selesai)</h2>
+            <div class="dashboard-panel task-list">
+                @foreach ($adminFollowUps as $task)
+                    <div class="task-list-row">
+                        <span class="task-marker" aria-hidden="true">!</span>
+                        <div class="task-content">
+                            <div class="task-heading">
+                                <span class="task-badge task-badge-{{ $task['class'] }}">{{ $task['type'] }}</span>
+                                <strong>{{ $task['title'] }}</strong>
+                            </div>
+                            <small class="task-meta">{{ $task['meta'] }} · PIC: {{ $task['pic'] }}</small>
+                        </div>
+                        <a class="btn btn-sm btn-muted" href="{{ $task['url'] }}">{{ $task['action'] }}</a>
+                    </div>
+                @endforeach
+            </div>
+        </section>
+    @endif
 
     <section class="dashboard-section">
         <h2>Pesanan Aktif</h2>

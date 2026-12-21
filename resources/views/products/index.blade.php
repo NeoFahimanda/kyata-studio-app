@@ -22,7 +22,11 @@
                         <a class="btn btn-sm btn-muted" href="{{ route('products.show', $product) }}">Detail</a>
                         @if (auth()->user()->role === 'admin')
                             <a class="btn btn-sm" href="{{ route('products.edit', $product) }}">Edit</a>
-                            <form class="inline" action="{{ route('products.destroy', $product) }}" method="POST" onsubmit="return confirm('Hapus produk ini?')">
+                            <form class="inline" action="{{ route('products.destroy', $product) }}" method="POST"
+                                data-confirm-title="Hapus produk?"
+                                data-confirm-message="Produk ini akan dihapus. Tindakan ini tidak dapat dibatalkan."
+                                data-confirm-action="Ya, hapus"
+                                data-confirm-variant="danger">
                                 @csrf @method('DELETE') <button class="btn btn-sm btn-danger" type="submit">Hapus</button>
                             </form>
                         @endif

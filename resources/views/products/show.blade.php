@@ -4,7 +4,7 @@
 
 @section('content')
     <h1>{{ $product->nama_produk }}</h1>
-    <p><a href="{{ route('products.index') }}">&larr; Kembali ke produk</a></p>
+    <p><a class="btn btn-muted" href="{{ route('products.index') }}">&larr; Kembali ke produk</a></p>
     <table class="order-info">
         <tr><th>SKU</th><td>{{ $product->kode_sku }}</td></tr>
         <tr><th>Varian</th><td>{{ $product->varian }}</td></tr>

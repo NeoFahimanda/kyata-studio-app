@@ -15,7 +15,7 @@ class StatsService
         return [
             'total_produk' => Product::count(),
             'total_pelanggan' => Customer::count(),
-            'order_aktif' => Order::whereIn('status', ['menunggu_dp', 'diproses', 'siap_diambil'])->count(),
+            'order_aktif' => Order::whereIn('status', ['menunggu_dp', 'diproses', 'siap_diambil', 'dikirim'])->count(),
             'total_omzet' => (clone $validOrders)->sum('total_harga'),
             'omzet_bulan_ini' => (clone $validOrders)
                 ->whereBetween('tanggal_order', [now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString()])

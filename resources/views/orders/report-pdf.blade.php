@@ -31,6 +31,7 @@
         .payment-belum_lunas, .status-dibatalkan { background: #fee2e2; color: #991b1b; }
         .status-diproses { background: #dbeafe; color: #1e40af; }
         .status-siap_diambil { background: #ede9fe; color: #5b21b6; }
+        .status-dikirim { background: #dbeafe; color: #1e40af; }
         .footer { margin-top: 18px; }
         .footer td { width: 50%; color: #62718d; vertical-align: bottom; }
         .footer .signature { text-align: right; white-space: nowrap; }
@@ -55,6 +56,7 @@
             'menunggu_dp' => 'Menunggu DP',
             'diproses' => 'Diproses',
             'siap_diambil' => 'Siap diambil',
+            'dikirim' => 'Dikirim',
             'selesai' => 'Selesai',
             'dibatalkan' => 'Dibatalkan',
         ];

@@ -128,7 +128,7 @@
         <tr><td class="blank" colspan="3"></td><td class="label">Paid:</td><td class="amount">Rp {{ number_format($order->paid_amount, 0, ',', '.') }}</td></tr>
         <tr><td class="blank" colspan="3"></td><td class="label">Balance Due:</td><td class="amount">Rp {{ number_format($order->balance_due, 0, ',', '.') }}</td></tr>
         <tr class="grand">
-            <td class="payment-method" colspan="2">Payment Method: <span>{{ $order->payment_method ?: 'QRIS' }}</span></td>
+            <td class="payment-method" colspan="2">Payment Method: <span>{{ $order->payment_method ?: '-' }}</span></td>
             <td></td>
             <td class="label">Grand Total:</td>
             <td class="amount">Rp {{ number_format($order->grand_total, 0, ',', '.') }}</td>

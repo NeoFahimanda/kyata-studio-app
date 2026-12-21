@@ -75,7 +75,7 @@ class OrderController extends Controller
     public function updateStatus(Request $request, string $id)
     {
         $validated = $request->validate([
-            'status' => 'required|in:menunggu_dp,diproses,siap_diambil,selesai,dibatalkan',
+            'status' => 'required|in:menunggu_dp,diproses,siap_diambil,dikirim,selesai,dibatalkan',
         ]);
 
         $order = DB::transaction(function () use ($id, $validated) {
@@ -84,7 +84,8 @@ class OrderController extends Controller
             $allowed = [
                 'menunggu_dp' => ['diproses', 'dibatalkan'],
                 'diproses' => ['siap_diambil'],
-                'siap_diambil' => ['selesai'],
+                'siap_diambil' => ['dikirim', 'selesai'],
+                'dikirim' => ['selesai'],
                 'selesai' => [],
                 'dibatalkan' => [],
             ];
@@ -92,6 +93,12 @@ class OrderController extends Controller
             if (! in_array($nextStatus, $allowed[$order->status], true)) {
                 throw ValidationException::withMessages([
                     'status' => 'Perubahan status order tidak diizinkan.',
+                ]);
+            }
+
+            if ($nextStatus === 'selesai' && $order->payment_status !== 'lunas') {
+                throw ValidationException::withMessages([
+                    'status' => 'Order belum dapat diselesaikan sebelum pembayaran lunas.',
                 ]);
             }
 

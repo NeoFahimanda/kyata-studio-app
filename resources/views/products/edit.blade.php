@@ -4,7 +4,7 @@
 
 @section('content')
     <h1>Edit Produk</h1>
-    <p><a href="{{ route('products.index') }}">&larr; Kembali ke produk</a></p>
+    <p><a class="btn btn-muted" href="{{ route('products.index') }}">&larr; Kembali ke produk</a></p>
     <form action="{{ route('products.update', $product) }}" method="POST">
         @csrf
         @method('PUT')
@@ -31,6 +31,6 @@
         </select>
         <label for="foto_produk">Foto Produk (URL opsional)</label>
         <input name="foto_produk" id="foto_produk" value="{{ old('foto_produk', $product->foto_produk) }}">
-        <button type="submit" class="btn" style="margin-top: 20px;">Simpan Perubahan</button>
+        <button type="submit" class="btn">Simpan Perubahan</button>
     </form>
 @endsection

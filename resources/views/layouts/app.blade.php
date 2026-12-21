@@ -66,6 +66,8 @@
         .task-badge { flex: 0 0 auto; padding: 3px 9px; border-radius: 9999px; background: #fef3c7; color: #92400e; font-size: 11px; font-weight: 700; }
         .task-badge-invoice { background: #e8effc; color: #35517f; }
         .task-badge-payment { background: #fee2e2; color: #991b1b; }
+        .task-badge-overdue { background: #fee2e2; color: #991b1b; }
+        .task-badge-ready { background: #d1fae5; color: #065f46; }
         .task-meta { display: block; margin-top: 3px; color: #74829a; font-size: 12px; }
         .task-empty { margin: 0; padding: 14px 0; color: #465876; font-size: 13px; }
         .dashboard-panel > p { margin: 0; font-size: 13px; }
@@ -94,6 +96,7 @@
         .badge-menunggu_dp { background: #fef3c7; color: #92400e; }
         .badge-diproses { background: #dbeafe; color: #1e40af; }
         .badge-siap_diambil { background: #ede9fe; color: #5b21b6; }
+        .badge-dikirim { background: #dbeafe; color: #1e40af; }
         .badge-dibatalkan { background: #fee2e2; color: #991b1b; }
         nav.pagination { margin-top: 16px; padding: 0; display: flex; gap: 12px; align-items: center; justify-content: flex-start; flex-wrap: wrap; }
         .pagination a { color: #2563eb; text-decoration: none; }
@@ -107,10 +110,49 @@
         .btn-muted:hover { border-color: #c8d6ed; background: #e1eaf8; color: #29436d; }
         .btn-danger { border-color: #f1d1d4; background: #fff1f1; color: #a33b43; }
         .btn-danger:hover { border-color: #e8b8bd; background: #ffe4e5; color: #8e2933; }
-        .table-actions { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+        .btn-status-diproses { border-color: #bfdbfe; background: #dbeafe; color: #1e40af; }
+        .btn-status-siap_diambil { border-color: #ddd6fe; background: #ede9fe; color: #5b21b6; }
+        .btn-status-dikirim { border-color: #bfdbfe; background: #dbeafe; color: #1e40af; }
+        .btn-status-selesai { border-color: #a7f3d0; background: #d1fae5; color: #065f46; }
+        .btn-status-dibatalkan { border-color: #fecaca; background: #fee2e2; color: #991b1b; }
+        .btn-status-diproses:hover, .btn-status-dikirim:hover { border-color: #93c5fd; background: #bfdbfe; color: #1e3a8a; }
+        .btn-status-siap_diambil:hover { border-color: #c4b5fd; background: #ddd6fe; color: #4c1d95; }
+        .btn-status-selesai:hover { border-color: #6ee7b7; background: #a7f3d0; color: #064e3b; }
+        .btn-status-dibatalkan:hover { border-color: #fca5a5; background: #fecaca; color: #7f1d1d; }
+        .table-actions { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
         .order-tools { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 26px; }
-        .payment-form { margin: 26px 0; padding: 20px; border: 1px solid #e0e6f0; border-radius: 16px; background: #fff; }
+        .order-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+        .order-header h1 { margin: 0; }
+        .order-status-panel { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin: 18px 0; padding: 16px 18px; border: 1px solid #dce5f4; border-radius: 14px; background: #fff; }
+        .order-status-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+        .order-status-heading h2 { margin: 0; font-size: 17px; }
+        .order-status-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+        .order-status-actions form.inline { display: inline-flex; }
+        .order-summary { margin-top: 0; }
+        .order-more-info { margin-top: 10px; overflow: hidden; border: 1px solid #e0e6f0; border-radius: 12px; background: #fff; }
+        .order-more-info summary { padding: 11px 14px; color: #35517f; font-size: 13px; font-weight: 700; cursor: pointer; }
+        .order-more-info[open] summary { border-bottom: 1px solid #e7ebf3; }
+        .order-more-info table { margin: 0; border: 0; border-radius: 0; }
+        .payment-form { margin: 20px 0; padding: 20px; border: 1px solid #e0e6f0; border-radius: 16px; background: #fff; }
         .payment-form h2 { margin: 0 0 12px; font-size: 20px; }
+        .payment-form > form > .btn { margin-top: 10px; }
+        form:not(.inline) > button.btn[type="submit"] { margin-top: 14px; }
+        .shipping-field[hidden] { display: none !important; }
+        .customer-search { margin-bottom: 20px; }
+        .customer-search-actions { margin-top: 8px; }
+        .confirm-dialog { width: min(440px, calc(100% - 32px)); max-width: calc(100% - 32px); margin: auto; padding: 0; overflow: visible; border: 1px solid #e0e6f0; border-radius: 20px; background: #fff; color: #24334e; box-shadow: 0 24px 70px rgba(20, 34, 59, .25); }
+        .confirm-dialog::backdrop { background: rgba(18, 30, 52, .58); backdrop-filter: blur(3px); }
+        .confirm-dialog[open] { animation: confirm-dialog-in .18s ease-out; }
+        @keyframes confirm-dialog-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        .confirm-dialog-content { padding: 28px; text-align: center; }
+        .confirm-dialog-icon { display: grid; width: 52px; height: 52px; margin: 0 auto 14px; place-items: center; border: 1px solid #dce5f4; border-radius: 16px; background: #edf2fb; color: #35517f; font-size: 24px; font-weight: 800; }
+        .confirm-dialog.is-danger .confirm-dialog-icon { border-color: #f1d1d4; background: #fff1f1; color: #a33b43; }
+        .confirm-dialog.is-warning .confirm-dialog-icon { border-color: #f1dfb6; background: #fff8e8; color: #805d1d; }
+        .confirm-dialog-eyebrow { margin: 0 0 5px; color: #5875bc; font-size: 10px; font-weight: 800; letter-spacing: .14em; }
+        .confirm-dialog h2 { margin: 0; color: #23365c; font-size: 21px; }
+        .confirm-dialog-message { margin: 9px 0 0; color: #66758e; font-size: 14px; }
+        .confirm-dialog-actions { display: flex; justify-content: center; gap: 10px; margin-top: 24px; }
+        .confirm-dialog-actions .btn { min-width: 120px; }
         .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px 14px; margin-bottom: 16px; }
         .report-filters { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; margin: 20px 0; }
         .report-filters label { flex: 1 1 150px; margin: 0; }
@@ -149,6 +191,9 @@
             .chart-panel { height: 260px; }
             .task-list-row { grid-template-columns: 24px minmax(0, 1fr); }
             .task-list-row .btn { grid-column: 2; justify-self: start; }
+            .confirm-dialog-content { padding: 24px 20px; }
+            .confirm-dialog-actions { justify-content: stretch; }
+            .confirm-dialog-actions .btn { min-width: 0; flex: 1; }
         }
     </style>
 </head>
@@ -165,5 +210,83 @@
             </footer>
         </div>
     </div>
+    <dialog class="confirm-dialog" id="confirm-dialog" aria-labelledby="confirm-dialog-title" aria-describedby="confirm-dialog-message">
+        <div class="confirm-dialog-content">
+            <div class="confirm-dialog-icon" aria-hidden="true">!</div>
+            <p class="confirm-dialog-eyebrow">KYATA ART STUDIO</p>
+            <h2 id="confirm-dialog-title">Konfirmasi</h2>
+            <p class="confirm-dialog-message" id="confirm-dialog-message"></p>
+            <div class="confirm-dialog-actions">
+                <button class="btn btn-muted" id="confirm-dialog-cancel" type="button">Batal</button>
+                <button class="btn" id="confirm-dialog-accept" type="button">Ya, lanjutkan</button>
+            </div>
+        </div>
+    </dialog>
+    <script>
+        (() => {
+            const dialog = document.getElementById('confirm-dialog');
+            const title = document.getElementById('confirm-dialog-title');
+            const message = document.getElementById('confirm-dialog-message');
+            const cancelButton = document.getElementById('confirm-dialog-cancel');
+            const acceptButton = document.getElementById('confirm-dialog-accept');
+            let pendingForm = null;
+
+            document.addEventListener('submit', (event) => {
+                const form = event.target.closest('form[data-confirm-message]');
+                if (!form) return;
+
+                if (form.dataset.confirmBlockMessage) {
+                    event.preventDefault();
+                    pendingForm = null;
+                    title.textContent = form.dataset.confirmBlockTitle || 'Tidak dapat dilanjutkan';
+                    message.textContent = form.dataset.confirmBlockMessage;
+                    acceptButton.textContent = 'Mengerti';
+                    acceptButton.classList.remove('btn-danger');
+                    cancelButton.hidden = true;
+                    dialog.classList.remove('is-danger');
+                    dialog.classList.add('is-warning');
+                    dialog.showModal();
+                    return;
+                }
+
+                if (form.dataset.confirmed === 'true') {
+                    delete form.dataset.confirmed;
+                    return;
+                }
+
+                event.preventDefault();
+                pendingForm = form;
+                title.textContent = form.dataset.confirmTitle || 'Konfirmasi';
+                message.textContent = form.dataset.confirmMessage;
+                acceptButton.textContent = form.dataset.confirmAction || 'Ya, lanjutkan';
+                const isDanger = form.dataset.confirmVariant === 'danger';
+                cancelButton.hidden = false;
+                dialog.classList.toggle('is-danger', isDanger);
+                dialog.classList.remove('is-warning');
+                acceptButton.classList.toggle('btn-danger', isDanger);
+                dialog.showModal();
+            });
+
+            cancelButton.addEventListener('click', () => dialog.close());
+            acceptButton.addEventListener('click', () => {
+                const form = pendingForm;
+                if (!form) {
+                    dialog.close();
+                    return;
+                }
+                pendingForm = null;
+                dialog.close();
+                form.dataset.confirmed = 'true';
+                form.requestSubmit();
+                delete form.dataset.confirmed;
+            });
+            dialog.addEventListener('close', () => {
+                pendingForm = null;
+            });
+            dialog.addEventListener('click', (event) => {
+                if (event.target === dialog) dialog.close();
+            });
+        })();
+    </script>
 </body>
 </html>

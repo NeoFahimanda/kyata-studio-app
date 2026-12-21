@@ -15,6 +15,12 @@ class Order extends Model
         'E-Wallet',
     ];
 
+    public const FULFILLMENT_METHODS = [
+        'Pickup',
+        'COD',
+        'Ekspedisi',
+    ];
+
     protected $fillable = [
         'kode_order',
         'customer_id',
@@ -32,6 +38,9 @@ class Order extends Model
         'payment_date',
         'payment_due_date',
         'ongkos_kirim',
+        'fulfillment_method',
+        'courier_name',
+        'tracking_number',
     ];
 
     protected function casts(): array

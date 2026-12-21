@@ -4,7 +4,7 @@
 
 @section('content')
     <h1>Tambah Kategori</h1>
-    <p><a href="{{ route('categories.index') }}">&larr; Kembali ke daftar kategori</a></p>
+    <p><a class="btn btn-muted" href="{{ route('categories.index') }}">&larr; Kembali ke daftar kategori</a></p>
 
     <form action="{{ route('categories.store') }}" method="POST">
         @csrf
@@ -17,6 +17,6 @@
         <textarea name="deskripsi" id="deskripsi" rows="4">{{ old('deskripsi') }}</textarea>
         @error('deskripsi') <div class="error">{{ $message }}</div> @enderror
 
-        <button type="submit" class="btn" style="margin-top: 20px;">Simpan</button>
+        <button type="submit" class="btn">Simpan</button>
     </form>
 @endsection

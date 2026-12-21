@@ -4,7 +4,7 @@
 
 @section('content')
     <h1>Tambah Pelanggan</h1>
-    <p><a href="{{ route('customers.index') }}">&larr; Kembali ke pelanggan</a></p>
+    <p><a class="btn btn-muted" href="{{ route('customers.index') }}">&larr; Kembali ke pelanggan</a></p>
     <form action="{{ route('customers.store') }}" method="POST">
         @csrf
         <label for="nama">Nama</label>
@@ -32,6 +32,6 @@
             <option value="aktif" @selected(old('status', 'aktif') === 'aktif')>Aktif</option>
             <option value="nonaktif" @selected(old('status') === 'nonaktif')>Nonaktif</option>
         </select>
-        <button type="submit" class="btn" style="margin-top: 20px;">Simpan Pelanggan</button>
+        <button type="submit" class="btn">Simpan Pelanggan</button>
     </form>
 @endsection

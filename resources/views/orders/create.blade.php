@@ -4,7 +4,7 @@
 
 @section('content')
     <h1>Buat Order Merchandise</h1>
-    <p><a href="{{ route('orders.index') }}">&larr; Kembali ke order</a></p>
+    <p><a class="btn btn-muted" href="{{ route('orders.index') }}">&larr; Kembali ke order</a></p>
     <form action="{{ route('orders.store') }}" method="POST" id="order-form">
         @csrf
         <label for="customer_id">Pelanggan</label>
@@ -17,7 +17,13 @@
             @endforeach
         </select>
         @error('customer_id') <div class="error">{{ $message }}</div> @enderror
-        <p><em>Petugas: {{ auth()->user()->name }} (otomatis dari akun yang login).</em></p>
+        <label for="user_id">PIC / Petugas</label>
+        <select name="user_id" id="user_id">
+            @foreach ($staffUsers as $staffUser)
+                <option value="{{ $staffUser->id }}" @selected(old('user_id', auth()->id()) == $staffUser->id)>{{ $staffUser->name }}</option>
+            @endforeach
+        </select>
+        @error('user_id') <div class="error">{{ $message }}</div> @enderror
         <label for="tanggal_order">Tanggal Order</label>
         <input type="date" name="tanggal_order" id="tanggal_order" value="{{ old('tanggal_order', today()->toDateString()) }}" required>
         <label for="deadline_produksi">Deadline Produksi</label>
@@ -52,7 +58,7 @@
         </div>
         <div id="order-items"></div>
         @error('items') <div class="error">{{ $message }}</div> @enderror
-        <button type="submit" class="btn" style="margin-top: 20px;">Simpan Order</button>
+        <button type="submit" class="btn">Simpan Order</button>
     </form>
     <script>
         document.querySelectorAll('.product-order-row').forEach((row) => {

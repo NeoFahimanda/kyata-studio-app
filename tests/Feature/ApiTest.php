@@ -68,6 +68,12 @@ class ApiTest extends TestCase
 
         $this->actingAs($user)->putJson("/api/orders/{$order->id}/status", ['status' => 'diproses'])->assertOk();
         $this->putJson("/api/orders/{$order->id}/status", ['status' => 'siap_diambil'])->assertOk();
+        $this->putJson("/api/orders/{$order->id}/status", ['status' => 'dikirim'])->assertOk();
+        $this->putJson("/api/orders/{$order->id}/status", ['status' => 'selesai'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('status');
+        $this->assertDatabaseHas('orders', ['id' => $order->id, 'status' => 'dikirim']);
+        $order->update(['payment_status' => 'lunas']);
         $this->putJson("/api/orders/{$order->id}/status", ['status' => 'selesai'])
             ->assertOk()
             ->assertJsonPath('data.tanggal_selesai', today()->toDateString());
@@ -94,22 +100,24 @@ class ApiTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin']);
         $order = $this->createOrder($customer, $user, $product, 2, 'diproses');
         $this->createOrder($customer, $user, $product, 3, 'dibatalkan');
+        $shipped = $this->createOrder($customer, $user, $product, 1, 'dikirim');
+        $shipped->update(['tanggal_order' => today()->subDay()]);
 
         $this->actingAs($admin)->getJson('/api/stats')
             ->assertOk()
             ->assertExactJson([
                 'total_produk' => 1,
                 'total_pelanggan' => 1,
-                'order_aktif' => 1,
-                'total_omzet' => 24000,
-                'omzet_bulan_ini' => 24000,
+                'order_aktif' => 2,
+                'total_omzet' => 36000,
+                'omzet_bulan_ini' => 36000,
             ]);
 
         $this->getJson('/api/orders/report')
             ->assertOk()
             ->assertJsonStructure(['data', 'links', 'meta'])
-            ->assertJsonPath('data.0.kode_order', $order->kode_order)
-            ->assertJsonPath('data.0.items.0.jumlah', 2);
+            ->assertJsonFragment(['kode_order' => $order->kode_order])
+            ->assertJsonFragment(['jumlah' => 2]);
     }
 
     public function test_api_requires_login_and_staff_cannot_access_admin_endpoints(): void

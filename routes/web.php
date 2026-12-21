@@ -45,6 +45,10 @@ Route::middleware('auth')->group(function () {
     Route::resource('orders', OrderController::class)->only(['index', 'create', 'store', 'show']);
     Route::put('/orders/{id}/payment', [OrderController::class, 'updatePayment'])
         ->name('orders.payment');
+    Route::put('/orders/{id}/pic', [OrderController::class, 'updatePic'])
+        ->name('orders.pic');
+    Route::put('/orders/{id}/shipping', [OrderController::class, 'updateShipping'])
+        ->name('orders.shipping');
     Route::get('/orders/{id}/invoice', [OrderController::class, 'invoice'])
         ->name('orders.invoice');
     Route::put('/orders/{id}/status', [OrderController::class, 'updateStatus'])

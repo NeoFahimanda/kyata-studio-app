@@ -4,7 +4,7 @@
 
 @section('content')
     <h1>Edit Pelanggan</h1>
-    <p><a href="{{ route('customers.index') }}">&larr; Kembali ke pelanggan</a></p>
+    <p><a class="btn btn-muted" href="{{ route('customers.index') }}">&larr; Kembali ke pelanggan</a></p>
     <form action="{{ route('customers.update', $customer) }}" method="POST">
         @csrf @method('PUT')
         <label for="nama">Nama</label>
@@ -27,6 +27,6 @@
             <option value="aktif" @selected(old('status', $customer->status) === 'aktif')>Aktif</option>
             <option value="nonaktif" @selected(old('status', $customer->status) === 'nonaktif')>Nonaktif</option>
         </select>
-        <button type="submit" class="btn" style="margin-top: 20px;">Simpan Perubahan</button>
+        <button type="submit" class="btn">Simpan Perubahan</button>
     </form>
 @endsection

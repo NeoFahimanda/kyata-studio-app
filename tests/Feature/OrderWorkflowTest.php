@@ -61,10 +61,26 @@ class OrderWorkflowTest extends TestCase
         ])->assertRedirect();
         $completed = Order::where('status', 'menunggu_dp')->firstOrFail();
 
-        foreach (['diproses', 'siap_diambil', 'selesai'] as $status) {
+        foreach (['diproses', 'siap_diambil', 'dikirim'] as $status) {
             $this->put(route('orders.status', $completed), ['status' => $status])
                 ->assertRedirect(route('orders.show', $completed));
+            if ($status === 'dikirim') {
+                $this->get(route('orders.show', $completed))
+                    ->assertOk()
+                    ->assertSee('data-confirm-block-title="Pembayaran belum lunas"', false)
+                    ->assertSee('data-confirm-block-message="Pelunasan diperlukan sebelum order dapat diselesaikan. Sisa tagihan Rp 15.000."', false);
+                $this->get(route('orders.index'))
+                    ->assertOk()
+                    ->assertSee($completed->kode_order);
+            }
         }
+
+        $this->put(route('orders.status', $completed), ['status' => 'selesai'])
+            ->assertSessionHasErrors('status');
+        $this->assertDatabaseHas('orders', ['id' => $completed->id, 'status' => 'dikirim']);
+        $completed->update(['payment_status' => 'lunas']);
+        $this->put(route('orders.status', $completed), ['status' => 'selesai'])
+            ->assertRedirect(route('orders.show', $completed));
 
         $this->assertDatabaseHas('orders', [
             'id' => $completed->id,
