@@ -21,7 +21,8 @@
         .sidebar-stock summary { cursor: pointer; list-style: none; }
         .sidebar-stock summary::-webkit-details-marker { display: none; }
         .sidebar-stock[open] > summary { background: #354c78; color: #fff; font-weight: 600; }
-        .sidebar-chevron { margin-left: auto; font-size: 16px; transition: transform .2s; }
+        .sidebar-chevron { display: grid; width: 18px; height: 18px; margin-left: auto; place-items: center; transition: transform .2s; }
+        .sidebar-chevron svg { display: block; width: 16px; height: 16px; }
         .sidebar-stock[open] .sidebar-chevron { transform: rotate(180deg); }
         .sidebar-subnav { display: grid; gap: 4px; padding: 5px 0 2px 18px; }
         .sidebar-nav .sidebar-subnav a { min-height: 38px; padding-left: 14px; font-size: 13px; }
@@ -68,12 +69,28 @@
         .task-badge-payment { background: #fee2e2; color: #991b1b; }
         .task-badge-overdue { background: #fee2e2; color: #991b1b; }
         .task-badge-ready { background: #d1fae5; color: #065f46; }
+        .task-badge-restock { background: #fee2e2; color: #991b1b; }
         .task-meta { display: block; margin-top: 3px; color: #74829a; font-size: 12px; }
         .task-empty { margin: 0; padding: 14px 0; color: #465876; font-size: 13px; }
         .dashboard-panel > p { margin: 0; font-size: 13px; }
         .dashboard-table-wrap { overflow-x: auto; padding: 0 14px 14px; }
         .dashboard-table-wrap table { min-width: 620px; }
         .dashboard-table-wrap td { white-space: nowrap; }
+        .material-filter { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; margin: 22px 0 14px; }
+        .material-filter label { margin: 0; }
+        .material-filter-select { position: relative; min-width: 0; }
+        .material-filter-select select { min-height: 44px; margin: 0; padding: 10px 46px 10px 14px; appearance: none; }
+        .material-filter-select svg { position: absolute; top: 50%; right: 14px; width: 16px; height: 16px; color: #5875bc; pointer-events: none; transform: translateY(-50%); }
+        .material-table-wrap { overflow-x: auto; border: 1px solid #e0e6f0; border-radius: 14px; background: #fff; }
+        .material-table { min-width: 760px; margin: 0; border: 0; border-radius: 0; }
+        .material-table th, .material-table td { padding: 13px 14px; vertical-align: middle; }
+        .material-table tbody tr:nth-child(even) { background: #fafbfe; }
+        .material-table tbody tr:hover { background: #f3f6fc; }
+        .material-table td:first-child { min-width: 190px; white-space: normal; }
+        .material-subtitle { display: block; margin-top: 2px; color: #74829a; font-size: 11px; }
+        .material-actions { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+        .material-actions form { display: inline-flex; margin: 0; }
+        .material-actions .btn { padding-right: 9px; padding-left: 9px; }
         .chart-panel { height: 320px; }
         .order-tabs { display: flex; gap: 8px; margin: 22px 0 12px; }
         .order-tabs a { display: inline-flex; align-items: center; gap: 8px; padding: 8px 13px; border: 1px solid #dce5f4; border-radius: 10px; background: #fff; color: #465876; font-size: 13px; text-decoration: none; }
@@ -136,6 +153,22 @@
         .payment-form { margin: 20px 0; padding: 20px; border: 1px solid #e0e6f0; border-radius: 16px; background: #fff; }
         .payment-form h2 { margin: 0 0 12px; font-size: 20px; }
         .payment-form > form > .btn { margin-top: 10px; }
+        .design-empty-state { display: flex; align-items: center; gap: 12px; margin: 14px 0; padding: 14px 16px; border: 1px solid #e0e6f0; border-radius: 12px; background: #f8faff; }
+        .design-empty-state > svg { flex: 0 0 24px; width: 24px; height: 24px; color: #5875bc; }
+        .design-empty-state strong, .design-empty-state small { display: block; }
+        .design-empty-state strong { color: #23365c; font-size: 13px; }
+        .design-empty-state small { margin-top: 2px; color: #74829a; font-size: 12px; }
+        .design-upload-form { margin-top: 16px; padding: 16px; border: 1px solid #e0e6f0; border-radius: 12px; background: #fbfcff; }
+        .design-upload-label { margin: 0 0 8px; }
+        .design-upload-picker { position: relative; display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 8px 10px; border: 1px dashed #cbd6e8; border-radius: 11px; background: #fff; }
+        .design-upload-input { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+        .design-upload-input:focus-visible + label { outline: 3px solid rgba(88,117,188,.25); outline-offset: 2px; }
+        .design-upload-picker label.btn { flex: 0 0 auto; gap: 8px; margin: 0; cursor: pointer; }
+        .design-upload-picker label svg, .design-upload-submit svg { width: 16px; height: 16px; }
+        .design-upload-file-name { min-width: 0; color: #74829a; font-size: 13px; overflow-wrap: anywhere; }
+        .design-upload-footer { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 12px; }
+        .design-upload-hint { color: #74829a; font-size: 12px; line-height: 1.5; }
+        .design-upload-submit { flex: 0 0 auto; gap: 8px; margin: 0 !important; }
         form:not(.inline) > button.btn[type="submit"] { margin-top: 14px; }
         .shipping-field[hidden] { display: none !important; }
         .customer-search { margin-bottom: 20px; }
@@ -186,9 +219,12 @@
             main { padding: 30px 22px; }
             footer { padding: 16px 22px; }
             table { display: block; overflow-x: auto; white-space: nowrap; }
+            .material-table { display: table; overflow: visible; white-space: normal; }
             .product-order-heading { flex-direction: column; gap: 8px; }
             .product-order-fields { grid-template-columns: 1fr; gap: 10px; padding-left: 30px; }
             .chart-panel { height: 260px; }
+            .design-upload-footer { align-items: stretch; flex-direction: column; }
+            .design-upload-submit { width: 100%; }
             .task-list-row { grid-template-columns: 24px minmax(0, 1fr); }
             .task-list-row .btn { grid-column: 2; justify-self: start; }
             .confirm-dialog-content { padding: 24px 20px; }

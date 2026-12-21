@@ -1,7 +1,7 @@
 # Kyata Art Studio — Custom Merch
 
 Aplikasi manajemen order dan inventori merchandise berbasis Laravel 12. Struktur
-MVC, autentikasi, CRUD master, API Resource, dashboard HTTP internal, seeder,
+MVC, autentikasi, CRUD master, API Resource, dashboard in-process, seeder,
 dan laporan mengikuti pola `app-perpustakaan`; domain transaksi mengelola
 pelanggan, produk, jumlah pesanan, snapshot harga, stok, dan status produksi.
 
@@ -36,36 +36,35 @@ tidak dapat mengubah produk atau menghapus order.
 
 ## Menjalankan aplikasi
 
-Dashboard dan laporan mengambil data dari endpoint API di aplikasi Laravel
-yang sama melalui HTTP. Jalankan dua proses server dari folder project, masing-masing
-di terminal terpisah. Pemisahan port mencegah server web menunggu request API
-ke proses PHP yang sama:
+Dashboard dan laporan mengambil data langsung dari aplikasi Laravel. Jalankan
+satu proses server:
 
 ```powershell
 php artisan serve --host=127.0.0.1 --port=8000
 ```
 
-```powershell
-php artisan serve --host=127.0.0.1 --port=8011
-```
+Buka `http://127.0.0.1:8000`. File desain order disimpan pada disk `public`;
+buat symlink storage setelah instalasi atau saat menyiapkan deployment:
 
-Buka `http://127.0.0.1:8000`. Port `8000` menyajikan halaman web; port `8011`
-melayani permintaan API dari dashboard dan laporan. `INTERNAL_API_URL` di
-`.env` memakai `http://127.0.0.1:8011` secara default. Pertahankan host
-loopback ini karena sesi login admin diteruskan ke API internal; jangan
-mengekspos port API ke jaringan publik.
+```powershell
+php artisan storage:link
+```
 
 ## Fitur transaksi
 
 - Pembuatan order berjalan dalam `DB::transaction`, mengunci baris produk,
   memvalidasi ketersediaan stok, mengurangi stok, menyimpan `harga_deal` saat
   transaksi, dan menghitung `total_harga`.
-- Transisi produksi: `menunggu_dp` → `diproses` → `siap_diambil` → `selesai`.
+- Transisi produksi: `menunggu_dp` → `diproses` → `siap_diambil` → `dikirim` → `selesai`.
   Penyelesaian mengisi `tanggal_selesai`.
 - Order hanya dapat dibatalkan ketika `menunggu_dp`; pembatalan mengembalikan
   stok item secara atomik.
 - Kategori produk hanya dapat dikelola admin. Pelanggan mempunyai tier
   `reguler`/`komunitas`.
+- Bahan baku dan mutasi stok hanya dapat dikelola admin. Penyesuaian stok
+  mencatat stok akhir hasil hitung fisik dan selisihnya pada riwayat mutasi.
+- File desain order tersimpan di `storage/app/public/designs/{order_id}`.
+  File yang didukung maksimal 20 MB; penggantian menghapus file sebelumnya.
 
 ## REST API
 

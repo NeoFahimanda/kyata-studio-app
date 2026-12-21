@@ -41,6 +41,8 @@ class Order extends Model
         'fulfillment_method',
         'courier_name',
         'tracking_number',
+        'design_file_path',
+        'design_file_name',
     ];
 
     protected function casts(): array

@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\MaterialController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProfileController;
@@ -31,6 +32,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
         Route::get('/orders/report', [OrderController::class, 'report'])->name('orders.report');
         Route::get('/orders/report/pdf', [OrderController::class, 'exportReportPdf'])->name('orders.report.pdf');
+        Route::resource('materials', MaterialController::class);
+        Route::post('/materials/{material}/movements', [MaterialController::class, 'storeMovement'])
+            ->name('materials.movements.store');
         Route::resource('products', ProductController::class)->except(['index', 'show']);
         Route::resource('categories', CategoryController::class)->except(['show']);
         Route::prefix('admin')->group(function () {
@@ -49,6 +53,10 @@ Route::middleware('auth')->group(function () {
         ->name('orders.pic');
     Route::put('/orders/{id}/shipping', [OrderController::class, 'updateShipping'])
         ->name('orders.shipping');
+    Route::put('/orders/{id}/design', [OrderController::class, 'updateDesign'])
+        ->name('orders.design.update');
+    Route::get('/orders/{id}/design/download', [OrderController::class, 'downloadDesign'])
+        ->name('orders.design.download');
     Route::get('/orders/{id}/invoice', [OrderController::class, 'invoice'])
         ->name('orders.invoice');
     Route::put('/orders/{id}/status', [OrderController::class, 'updateStatus'])

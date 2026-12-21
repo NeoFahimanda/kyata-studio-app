@@ -95,6 +95,47 @@
         </tbody>
     </table>
     <section class="payment-form">
+        <h2>Arsip File Desain</h2>
+        @if ($order->design_file_path)
+            <p class="design-file-name">{{ $order->design_file_name }}</p>
+            <div class="order-tools">
+                <a class="btn btn-muted" href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($order->design_file_path) }}" target="_blank" rel="noopener">Lihat Desain</a>
+                <a class="btn btn-muted" href="{{ route('orders.design.download', $order) }}">Unduh Desain</a>
+            </div>
+        @else
+            <div class="design-empty-state">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v6h6M9 14h6M9 18h6"/>
+                </svg>
+                <span><strong>Belum ada file desain</strong><small>Unggah file referensi agar mudah ditemukan saat pengerjaan.</small></span>
+            </div>
+        @endif
+        <form class="design-upload-form" action="{{ route('orders.design.update', $order) }}" method="POST" enctype="multipart/form-data">
+            @csrf @method('PUT')
+            <label class="design-upload-label" for="design_file">Pilih file desain</label>
+            <div class="design-upload-picker">
+                <input class="design-upload-input" type="file" name="design_file" id="design_file" accept=".jpg,.jpeg,.png,.webp,.pdf,.zip,.psd,.ai,.svg" required>
+                <label class="btn btn-muted" for="design_file">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 16V4m0 0L8 8m4-4 4 4"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/>
+                    </svg>
+                    Pilih File
+                </label>
+                <span class="design-upload-file-name" id="design-file-name" aria-live="polite">Belum ada file dipilih</span>
+            </div>
+            @error('design_file') <div class="error">{{ $message }}</div> @enderror
+            <div class="design-upload-footer">
+                <small class="design-upload-hint">JPG, PNG, WEBP, PDF, ZIP, PSD, AI, SVG · Maks. 20 MB. File baru menggantikan file sebelumnya.</small>
+                <button class="btn design-upload-submit" type="submit">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 16V4m0 0L8 8m4-4 4 4"/><path d="M5 14v5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5"/>
+                    </svg>
+                    Simpan File Desain
+                </button>
+            </div>
+        </form>
+    </section>
+    <section class="payment-form">
         <h2>Perbarui PIC</h2>
         <form action="{{ route('orders.pic', $order) }}" method="POST">
             @csrf @method('PUT')
@@ -187,5 +228,14 @@
         };
         fulfillmentMethod.addEventListener('change', updateShippingFields);
         updateShippingFields();
+    </script>
+    <script>
+        const designFileInput = document.getElementById('design_file');
+        const designFileName = document.getElementById('design-file-name');
+        designFileInput.addEventListener('change', () => {
+            designFileName.textContent = designFileInput.files.length
+                ? designFileInput.files[0].name
+                : 'Belum ada file dipilih';
+        });
     </script>
 @endsection

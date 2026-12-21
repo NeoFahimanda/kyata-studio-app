@@ -24,7 +24,7 @@
                             <span class="task-badge task-badge-{{ $task['class'] }}">{{ $task['type'] }}</span>
                             <strong>{{ $task['title'] }}</strong>
                         </div>
-                        <small class="task-meta">{{ $task['meta'] }} · PIC: {{ $task['pic'] }}</small>
+                        <small class="task-meta">{{ $task['meta'] }}@isset($task['pic']) · PIC: {{ $task['pic'] }} @endisset</small>
                     </div>
                     <a class="btn btn-sm btn-muted" href="{{ $task['url'] }}">{{ $task['action'] }}</a>
                 </div>
@@ -46,7 +46,7 @@
                                 <span class="task-badge task-badge-{{ $task['class'] }}">{{ $task['type'] }}</span>
                                 <strong>{{ $task['title'] }}</strong>
                             </div>
-                            <small class="task-meta">{{ $task['meta'] }} · PIC: {{ $task['pic'] }}</small>
+                            <small class="task-meta">{{ $task['meta'] }}@isset($task['pic']) · PIC: {{ $task['pic'] }} @endisset</small>
                         </div>
                         <a class="btn btn-sm btn-muted" href="{{ $task['url'] }}">{{ $task['action'] }}</a>
                     </div>

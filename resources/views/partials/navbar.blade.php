@@ -12,21 +12,22 @@
                 Dashboard
             </a>
         @endif
-        <details class="sidebar-stock" {{ request()->routeIs('products.*', 'categories.*') ? 'open' : '' }}>
+        <details class="sidebar-stock" {{ request()->routeIs('products.*', 'categories.*', 'materials.*') ? 'open' : '' }}>
             <summary>
                 <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="m3 7 9-4 9 4-9 5-9-5Z"/><path d="M3 7v10l9 4 9-4V7M12 12v9"/>
                 </svg>
                 Stock
-                <span class="sidebar-chevron" aria-hidden="true">⌄</span>
+                <span class="sidebar-chevron" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 4v15m0 0 6-6m-6 6-6-6"/>
+                    </svg>
+                </span>
             </summary>
             <div class="sidebar-subnav">
                 <a href="{{ route('products.index') }}" class="{{ request()->routeIs('products.*', 'categories.*') ? 'active' : '' }}" @if (request()->routeIs('products.*', 'categories.*')) aria-current="page" @endif>Produk Jual</a>
                 @if (auth()->user()->role === 'admin')
-                    <div class="sidebar-placeholder">
-                        Bahan Baku
-                        <small>Fitur tracking bahan baku akan hadir di Patch 3</small>
-                    </div>
+                    <a href="{{ route('materials.index') }}" class="{{ request()->routeIs('materials.*') ? 'active' : '' }}" @if (request()->routeIs('materials.*')) aria-current="page" @endif>Bahan Baku</a>
                 @endif
             </div>
         </details>

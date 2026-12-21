@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Material;
 use App\Models\Order;
 use App\Services\StatsService;
 
@@ -81,6 +82,25 @@ class DashboardController extends Controller
                     '_priority' => 3,
                 ]);
             }
+        }
+
+        $lowStockMaterials = Material::query()
+            ->whereColumn('stock', '<=', 'min_stock_alert')
+            ->orderBy('stock')
+            ->orderBy('name')
+            ->get();
+
+        foreach ($lowStockMaterials as $material) {
+            $tasks->push([
+                'title' => "{$material->code} — {$material->name}",
+                'meta' => "Stok: {$material->stock} {$material->unit} · Batas minimum: {$material->min_stock_alert}",
+                'type' => 'Restock bahan',
+                'class' => 'restock',
+                'url' => route('materials.show', $material),
+                'action' => 'Restock',
+                '_priority' => $material->stock === 0 ? 1 : 2,
+                '_deadline' => today()->toDateString(),
+            ]);
         }
 
         $sortTasks = fn ($items) => $items

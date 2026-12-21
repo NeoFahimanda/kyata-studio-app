@@ -10,8 +10,10 @@ use App\Services\OrderReportService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 
 class OrderController extends Controller
 {
@@ -155,6 +157,48 @@ class OrderController extends Controller
         $order->update($validated);
 
         return redirect()->route('orders.show', $order)->with('success', 'Informasi pengiriman berhasil diperbarui.');
+    }
+
+    public function updateDesign(Request $request, string $id)
+    {
+        $validated = $request->validate([
+            'design_file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf,zip,psd,ai,svg', 'max:20480'],
+        ]);
+        $order = Order::findOrFail($id);
+        $path = $validated['design_file']->store("designs/{$order->id}", 'public');
+
+        if (! $path) {
+            throw new RuntimeException('File desain gagal disimpan ke storage public.');
+        }
+
+        $oldPath = $order->design_file_path;
+        try {
+            $order->update([
+                'design_file_path' => $path,
+                'design_file_name' => $validated['design_file']->getClientOriginalName(),
+            ]);
+        } catch (\Throwable $exception) {
+            Storage::disk('public')->delete($path);
+            throw $exception;
+        }
+
+        if ($oldPath && $oldPath !== $path && ! Storage::disk('public')->delete($oldPath)) {
+            throw new RuntimeException('File desain lama gagal dihapus dari storage.');
+        }
+
+        return redirect()->route('orders.show', $order)
+            ->with('success', 'File desain berhasil disimpan.');
+    }
+
+    public function downloadDesign(string $id)
+    {
+        $order = Order::findOrFail($id);
+        abort_unless($order->design_file_path && Storage::disk('public')->exists($order->design_file_path), 404);
+
+        return Storage::disk('public')->download(
+            $order->design_file_path,
+            $order->design_file_name ?: basename($order->design_file_path),
+        );
     }
 
     public function updatePayment(Request $request, string $id)
