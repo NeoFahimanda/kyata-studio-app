@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#23365c">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="web-push-public-key" content="{{ config('webpush.vapid.public_key') }}">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <link rel="manifest" href="/manifest.json">
@@ -63,6 +65,11 @@
         .dashboard-section { margin-top: 32px; }
         .dashboard-section h2 { margin: 0 0 14px; font-size: 20px; }
         .dashboard-panel { min-width: 0; padding: 18px; border: 1px solid #e0e6f0; border-radius: 16px; background: #fff; }
+        .push-settings { margin-top: 24px; }
+        .push-settings h2 { margin: 0 0 6px; font-size: 18px; }
+        .push-settings p { margin: 0 0 14px; font-size: 13px; }
+        .push-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+        .push-status { color: #596986; font-size: 13px; }
         .dashboard-panel h3 { margin: 0 0 12px; font-size: 15px; }
         .task-list { padding: 4px 18px; }
         .task-list-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid #e7ebf3; }

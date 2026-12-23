@@ -20,6 +20,22 @@
         </tr>
     </table>
 
+    <section class="dashboard-panel push-settings" aria-labelledby="push-settings-heading">
+        <h2 id="push-settings-heading">Notifikasi Browser</h2>
+        <p>Terima pemberitahuan order dan stok penting dari Kyata Art Studio.</p>
+        <div class="push-controls">
+            <button
+                class="btn"
+                id="push-toggle"
+                type="button"
+                data-subscribe-url="{{ route('push.subscribe') }}"
+                data-unsubscribe-url="{{ route('push.unsubscribe') }}"
+                disabled
+            >Memeriksa dukungan…</button>
+            <span class="push-status" id="push-status" role="status" aria-live="polite"></span>
+        </div>
+    </section>
+
     <h2>Ganti Nama</h2>
     <form action="{{ route('profile.name.update') }}" method="POST">
         @csrf
@@ -54,4 +70,140 @@
 
         <button type="submit" class="btn">Perbarui Password</button>
     </form>
+
+    <script>
+        (() => {
+            const button = document.getElementById('push-toggle');
+            const status = document.getElementById('push-status');
+            const publicKey = document.querySelector('meta[name="web-push-public-key"]')?.content;
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+            const supported = window.isSecureContext
+                && 'serviceWorker' in navigator
+                && 'PushManager' in window
+                && 'Notification' in window;
+
+            if (!button || !status) return;
+
+            const setUnsupported = (message) => {
+                button.disabled = true;
+                button.textContent = 'Notifikasi tidak tersedia';
+                status.textContent = message;
+            };
+
+            const encodeApplicationServerKey = (key) => {
+                const padding = '='.repeat((4 - key.length % 4) % 4);
+                const decoded = atob((key + padding).replace(/-/g, '+').replace(/_/g, '/'));
+
+                return Uint8Array.from(decoded, (character) => character.charCodeAt(0));
+            };
+
+            const send = async (url, method, body) => {
+                const response = await fetch(url, {
+                    method,
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken,
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    body: JSON.stringify(body),
+                });
+
+                if (!response.ok) {
+                    let message = 'Permintaan notifikasi gagal. Coba lagi.';
+                    try {
+                        const payload = await response.json();
+                        message = payload.message || Object.values(payload.errors || {}).flat()[0] || message;
+                    } catch (error) {
+                        console.error('Kyata push response could not be read:', error);
+                    }
+                    throw new Error(message);
+                }
+            };
+
+            const refresh = async () => {
+                if (!supported) {
+                    setUnsupported('Gunakan browser yang mendukung notifikasi di koneksi HTTPS.');
+                    return null;
+                }
+
+                try {
+                    const registration = await navigator.serviceWorker.ready;
+                    const subscription = await registration.pushManager.getSubscription();
+
+                    if (subscription) {
+                        button.disabled = false;
+                        button.textContent = 'Matikan Notifikasi';
+                        status.textContent = 'Notifikasi aktif di browser ini.';
+                        return subscription;
+                    }
+
+                    if (Notification.permission === 'denied') {
+                        setUnsupported('Izin diblokir browser. Ubah izin situs di pengaturan browser.');
+                        return null;
+                    }
+
+                    if (!publicKey) {
+                        setUnsupported('VAPID belum dikonfigurasi oleh administrator.');
+                        return null;
+                    }
+
+                    button.disabled = false;
+                    button.textContent = 'Aktifkan Notifikasi';
+                    status.textContent = Notification.permission === 'granted'
+                        ? 'Izin tersedia. Aktifkan notifikasi untuk browser ini.'
+                        : 'Browser akan meminta izin saat tombol diaktifkan.';
+                    return null;
+                } catch (error) {
+                    setUnsupported('Service worker belum siap. Muat ulang halaman dan coba lagi.');
+                    console.error('Kyata push status could not be checked:', error);
+                    return null;
+                }
+            };
+
+            button.addEventListener('click', async () => {
+                button.disabled = true;
+                let errorMessage = '';
+
+                try {
+                    const registration = await navigator.serviceWorker.ready;
+                    const existingSubscription = await registration.pushManager.getSubscription();
+
+                    if (existingSubscription) {
+                        await send(button.dataset.unsubscribeUrl, 'DELETE', {
+                            endpoint: existingSubscription.endpoint,
+                        });
+                        await existingSubscription.unsubscribe();
+                    } else {
+                        let permission = Notification.permission;
+                        if (permission === 'default') permission = await Notification.requestPermission();
+                        if (permission !== 'granted') throw new Error('Izin notifikasi tidak diberikan.');
+
+                        const subscription = await registration.pushManager.subscribe({
+                            userVisibleOnly: true,
+                            applicationServerKey: encodeApplicationServerKey(publicKey),
+                        });
+
+                        try {
+                            await send(button.dataset.subscribeUrl, 'POST', subscription.toJSON());
+                        } catch (error) {
+                            try {
+                                await subscription.unsubscribe();
+                            } catch (cleanupError) {
+                                console.error('Kyata push subscription cleanup failed:', cleanupError);
+                            }
+                            throw error;
+                        }
+                    }
+                } catch (error) {
+                    errorMessage = error.message || 'Pengaturan notifikasi gagal.';
+                }
+
+                await refresh();
+                if (errorMessage) status.textContent = errorMessage;
+            });
+
+            refresh();
+        })();
+    </script>
 @endsection

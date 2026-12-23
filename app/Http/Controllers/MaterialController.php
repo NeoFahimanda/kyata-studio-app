@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Material;
 use App\Models\StockMovement;
+use App\Services\StudioPushService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -69,7 +70,7 @@ class MaterialController extends Controller
             ->with('success', 'Bahan baku berhasil dihapus.');
     }
 
-    public function storeMovement(Request $request, Material $material)
+    public function storeMovement(Request $request, Material $material, StudioPushService $pushService)
     {
         $validated = $request->validate([
             'type' => ['required', Rule::in(StockMovement::TYPES)],
@@ -86,7 +87,7 @@ class MaterialController extends Controller
             ]);
         }
 
-        DB::transaction(function () use ($validated, $material) {
+        $stockChange = DB::transaction(function () use ($validated, $material) {
             $lockedMaterial = Material::query()->lockForUpdate()->findOrFail($material->id);
             $stockBefore = $lockedMaterial->stock;
             $quantity = (int) $validated['quantity'];
@@ -122,7 +123,17 @@ class MaterialController extends Controller
                 'reference' => $validated['reference'] ?? null,
                 'notes' => $validated['notes'] ?? null,
             ]);
+
+            return [
+                'before' => $stockBefore,
+                'after' => $newStock,
+                'minimum' => $lockedMaterial->min_stock_alert,
+            ];
         }, 3);
+
+        if ($stockChange['before'] > $stockChange['minimum'] && $stockChange['after'] <= $stockChange['minimum']) {
+            $pushService->materialRestockRequired($material->fresh());
+        }
 
         return redirect()->route('materials.show', $material)
             ->with('success', 'Mutasi stok berhasil dicatat.');

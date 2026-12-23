@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\OrderResource;
 use App\Models\Order;
 use App\Models\Product;
+use App\Services\StudioPushService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -19,7 +20,7 @@ class OrderController extends Controller
         return OrderResource::collection($orders);
     }
 
-    public function store(Request $request)
+    public function store(Request $request, StudioPushService $pushService)
     {
         $validated = $request->validate([
             'customer_id' => 'required|integer|exists:customers,id',
@@ -67,12 +68,14 @@ class OrderController extends Controller
             return $order;
         }, 3);
 
+        $pushService->orderCreated($order);
+
         return (new OrderResource($order->fresh()->load(['customer', 'user', 'orderItems.product'])))
             ->response()
             ->setStatusCode(201);
     }
 
-    public function updateStatus(Request $request, string $id)
+    public function updateStatus(Request $request, string $id, StudioPushService $pushService)
     {
         $validated = $request->validate([
             'status' => 'required|in:menunggu_dp,diproses,siap_diambil,dikirim,selesai,dibatalkan',
@@ -117,6 +120,8 @@ class OrderController extends Controller
 
             return $order;
         }, 3);
+
+        $pushService->orderStatusChanged($order);
 
         return new OrderResource($order->fresh()->load(['customer', 'user', 'orderItems.product']));
     }

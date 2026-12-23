@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\OrderReportService;
+use App\Services\StudioPushService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -68,7 +69,7 @@ class OrderController extends Controller
         return view('orders.create', compact('customers', 'products', 'staffUsers'));
     }
 
-    public function store(Request $request)
+    public function store(Request $request, StudioPushService $pushService)
     {
         $validated = $request->validate([
             'customer_id' => 'required|integer|exists:customers,id',
@@ -116,6 +117,8 @@ class OrderController extends Controller
 
             return $order;
         }, 3);
+
+        $pushService->orderCreated($order);
 
         return redirect()->route('orders.show', $order)
             ->with('success', "Order {$order->kode_order} berhasil dibuat.");
@@ -265,13 +268,13 @@ class OrderController extends Controller
         ];
     }
 
-    public function updateStatus(Request $request, string $id)
+    public function updateStatus(Request $request, string $id, StudioPushService $pushService)
     {
         $validated = $request->validate([
             'status' => 'required|in:menunggu_dp,diproses,siap_diambil,dikirim,selesai,dibatalkan',
         ]);
 
-        DB::transaction(function () use ($id, $validated) {
+        $order = DB::transaction(function () use ($id, $validated) {
             $order = Order::with('orderItems')->lockForUpdate()->findOrFail($id);
             $nextStatus = $validated['status'];
             $allowed = [
@@ -307,7 +310,11 @@ class OrderController extends Controller
                 'status' => $nextStatus,
                 'tanggal_selesai' => $nextStatus === 'selesai' ? now()->toDateString() : null,
             ]);
+
+            return $order;
         }, 3);
+
+        $pushService->orderStatusChanged($order);
 
         return redirect()->route('orders.show', $id)->with('success', 'Status order berhasil diperbarui.');
     }

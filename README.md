@@ -123,6 +123,20 @@ php artisan storage:link
 php artisan optimize:clear
 ```
 
+## Web Push
+
+Web Push membutuhkan HTTPS (localhost diperbolehkan) dan izin notifikasi dari
+browser. Atur `VAPID_SUBJECT`, lalu buat pasangan kunci di environment deploy:
+
+```sh
+php artisan webpush:vapid
+php artisan migrate --force
+```
+
+Simpan `VAPID_PUBLIC_KEY` dan `VAPID_PRIVATE_KEY` hanya di `.env` server.
+Public key dipakai halaman Profil untuk mendaftarkan browser; jangan commit
+private key ke repository.
+
 ## Pengujian
 
 ```powershell
