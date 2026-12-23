@@ -4,6 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#23365c">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="/images/icons/apple-touch-icon.png">
     <title>@yield('title', 'Kyata Art Studio')</title>
     <style>
         * { box-sizing: border-box; }
@@ -34,6 +38,9 @@
         .account-role { display: block; color: #b2c0dc; font-size: 11px; }
         .sidebar-logout { width: 100%; min-height: 42px; padding: 0 12px; border: 1px solid rgba(255,255,255,.2); border-radius: 10px; background: #23365c; color: #fff; cursor: pointer; text-align: left; }
         .sidebar-logout:hover { background: #354c78; color: #fff; }
+        .mobile-bottom-nav { display: none; }
+        .desktop-table-wrap { min-width: 0; }
+        .mobile-record-list { display: none; }
         .app-content { display: flex; flex: 1; min-width: 0; flex-direction: column; }
         main { width: min(1120px, 100%); flex: 1; margin: 0 auto; padding: 42px 48px; }
         h1 { margin: 0 0 8px; color: #24334e; font-size: clamp(26px, 3vw, 34px); line-height: 1.2; letter-spacing: -.035em; }
@@ -200,26 +207,57 @@
         input, select, textarea { width: 100%; margin-top: 6px; padding: 10px 12px; border: 1px solid #dce3f0; border-radius: 9px; background: #fff; color: #24334e; font: inherit; }
         input:focus, select:focus, textarea:focus { outline: 3px solid rgba(88,117,188,.18); border-color: #5875bc; }
         .error { margin-top: 5px; color: #b42318; font-size: 13px; }
-        @media (max-width: 760px) {
+        @media (max-width: 768px) {
             .app-shell { display: block; }
-            .sidebar { position: relative; width: 100%; height: auto; padding: 16px; }
-            .sidebar-brand { margin: 0 4px 16px; }
-            .sidebar-brand img { width: 150px; }
-            .sidebar-heading { margin: 0 4px 8px; }
-            .sidebar-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding-bottom: 6px; }
-            .sidebar-nav a, .sidebar-nav summary { min-height: 40px; padding: 0 10px; white-space: nowrap; }
-            .sidebar-nav > a { min-width: 0; }
-            .sidebar-stock { min-width: 0; }
-            .sidebar-subnav { padding-left: 8px; }
-            .sidebar-nav .sidebar-subnav a { white-space: normal; }
-            .sidebar-account { grid-template-columns: 1fr auto auto; align-items: center; gap: 8px; margin-top: 12px; padding-top: 12px; }
-            .account-name { padding: 0 4px; }
+            .sidebar { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; height: auto; padding: 12px 16px; }
+            .sidebar-brand { margin: 0; }
+            .sidebar-brand img { width: 140px; }
+            .sidebar-heading, .sidebar-nav, .account-name { display: none; }
+            .sidebar-account { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0; border: 0; }
             .sidebar-profile { min-height: 38px; padding: 0 10px; }
+            .sidebar-account form { margin: 0; }
             .sidebar-logout { width: auto; min-height: 38px; }
-            main { padding: 30px 22px; }
+            .mobile-bottom-nav { position: fixed; z-index: 1000; right: 0; bottom: 0; left: 0; display: flex; align-items: stretch; gap: 4px; padding: 7px 8px calc(7px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid #dce3f0; background: rgba(255,255,255,.97); box-shadow: 0 -6px 24px rgba(30,48,82,.09); backdrop-filter: blur(12px); }
+            .mobile-bottom-nav > .mobile-nav-link, .mobile-stock-trigger { display: flex; flex: 1 1 0; min-width: 0; min-height: 54px; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 4px 2px; border: 0; border-radius: 10px; background: transparent; color: #66758e; font: inherit; font-size: 10px; font-weight: 650; line-height: 1.15; text-decoration: none; cursor: pointer; }
+            .mobile-bottom-nav > .mobile-nav-link.active, .mobile-stock-trigger.active { background: #edf1f8; color: #23365c; }
+            .mobile-bottom-nav > .mobile-nav-link:focus-visible, .mobile-stock-trigger:focus-visible { outline: 3px solid rgba(88,117,188,.35); outline-offset: 1px; }
+            .mobile-bottom-nav .nav-icon { flex: 0 0 20px; width: 20px; height: 20px; }
+            .mobile-stock-item { position: relative; display: flex; flex: 1 1 0; min-width: 0; }
+            .mobile-stock-menu { position: absolute; z-index: 1001; bottom: calc(100% + 10px); left: 50%; display: grid; width: min(320px, calc(100vw - 24px)); gap: 5px; padding: 10px; border: 1px solid #dce5f4; border-radius: 16px; background: #fff; box-shadow: 0 16px 38px rgba(24,42,72,.2); opacity: 0; pointer-events: none; transform: translate(-50%, 10px); transition: opacity .18s ease, transform .18s ease, visibility .18s; visibility: hidden; }
+            .mobile-stock-menu.is-open { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); visibility: visible; }
+            .mobile-stock-menu-title { margin: 3px 8px 5px; color: #74829a; font-size: 11px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+            .mobile-stock-option { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 9px 12px; border-radius: 11px; color: #23365c; font-size: 14px; font-weight: 700; text-decoration: none; }
+            .mobile-stock-option:hover, .mobile-stock-option.active { background: #edf1f8; }
+            .mobile-stock-option > span:last-child { color: #5875bc; font-size: 18px; }
+            .mobile-stock-option small { display: block; margin-top: 2px; color: #74829a; font-size: 11px; font-weight: 400; }
+            main { padding: 30px 22px calc(96px + env(safe-area-inset-bottom, 0px)); }
             footer { padding: 16px 22px; }
-            table { display: block; overflow-x: auto; white-space: nowrap; }
-            .material-table { display: table; overflow: visible; white-space: normal; }
+            .table-actions .btn, .material-actions .btn { min-height: 40px; }
+            .desktop-table-wrap { display: none !important; }
+            .mobile-record-list { display: grid; gap: 10px; }
+            .mobile-record { overflow: hidden; border: 1px solid #dfe6f1; border-radius: 14px; background: #fff; box-shadow: 0 3px 10px rgba(30,48,82,.035); }
+            .mobile-record-summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 72px; padding: 13px 14px; list-style: none; cursor: pointer; }
+            .mobile-record-summary::-webkit-details-marker { display: none; }
+            .mobile-record-summary::marker { content: ''; }
+            .mobile-record-summary:focus-visible { outline: 3px solid rgba(88,117,188,.3); outline-offset: -3px; }
+            .mobile-record-heading { min-width: 0; }
+            .mobile-record-title { display: block; color: #23365c; font-size: 14px; font-weight: 750; line-height: 1.35; overflow-wrap: anywhere; }
+            .mobile-record-subtitle { display: block; margin-top: 4px; color: #71809a; font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }
+            .mobile-record-summary-end { display: flex; flex: 0 0 auto; align-items: center; gap: 7px; }
+            .mobile-record-summary-end .badge { font-size: 10px; }
+            .mobile-record-toggle { display: grid; width: 28px; height: 28px; place-items: center; border: 1px solid #dce5f4; border-radius: 9px; background: #f5f7fc; color: #35517f; font-size: 19px; font-weight: 500; line-height: 1; }
+            .mobile-record-toggle::before { content: '+'; }
+            .mobile-record[open] .mobile-record-toggle::before { content: '−'; }
+            .mobile-record-details { padding: 0 14px 14px; border-top: 1px solid #e8edf5; }
+            .mobile-record-info { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; padding: 13px 0; }
+            .mobile-record-info > div { min-width: 0; }
+            .mobile-record-info .mobile-record-full { grid-column: 1 / -1; }
+            .mobile-record-label { display: block; color: #7b879b; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+            .mobile-record-value { display: block; margin-top: 3px; color: #34445f; font-size: 12px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+            .mobile-record-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; border-top: 1px solid #e8edf5; }
+            .mobile-record-actions .btn { min-height: 42px; }
+            .mobile-record-actions form { margin: 0; }
+            .mobile-record-empty { margin: 0; padding: 16px; border: 1px solid #dfe6f1; border-radius: 14px; background: #fff; color: #74829a; font-size: 13px; }
             .product-order-heading { flex-direction: column; gap: 8px; }
             .product-order-fields { grid-template-columns: 1fr; gap: 10px; padding-left: 30px; }
             .chart-panel { height: 260px; }
@@ -323,6 +361,40 @@
                 if (event.target === dialog) dialog.close();
             });
         })();
+    </script>
+    <script>
+        (() => {
+            const trigger = document.getElementById('mobile-stock-trigger');
+            const menu = document.getElementById('mobile-stock-menu');
+            if (!trigger || !menu) return;
+
+            const setMenuOpen = (isOpen) => {
+                trigger.setAttribute('aria-expanded', String(isOpen));
+                menu.setAttribute('aria-hidden', String(!isOpen));
+                menu.classList.toggle('is-open', isOpen);
+            };
+
+            trigger.addEventListener('click', () => {
+                setMenuOpen(trigger.getAttribute('aria-expanded') !== 'true');
+            });
+            document.addEventListener('click', (event) => {
+                if (!menu.contains(event.target) && !trigger.contains(event.target)) setMenuOpen(false);
+            });
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape' && trigger.getAttribute('aria-expanded') === 'true') {
+                    setMenuOpen(false);
+                    trigger.focus();
+                }
+            });
+        })();
+    </script>
+    <script>
+        if ('serviceWorker' in navigator && (window.isSecureContext || ['localhost', '127.0.0.1'].includes(window.location.hostname))) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                    .catch((error) => console.error('Kyata service worker registration failed:', error));
+            });
+        }
     </script>
 </body>
 </html>

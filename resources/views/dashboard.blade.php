@@ -57,23 +57,53 @@
 
     <section class="dashboard-section">
         <h2>Pesanan Aktif</h2>
-        <div class="dashboard-panel dashboard-table-wrap">
-            <table>
-                <thead><tr><th>Kode Order</th><th>Pelanggan</th><th>Deadline</th><th>Status</th><th>Aksi</th></tr></thead>
-                <tbody>
+        <div class="dashboard-panel">
+            <div class="dashboard-table-wrap desktop-table-wrap">
+                <table>
+                    <thead><tr><th>Kode Order</th><th>Pelanggan</th><th>Deadline</th><th>Status</th><th>Aksi</th></tr></thead>
+                    <tbody>
+                    @forelse ($activeOrders as $order)
+                        <tr>
+                            <td>{{ $order->kode_order }}</td>
+                            <td>{{ $order->customer?->nama ?? '-' }}</td>
+                            <td>{{ $order->deadline_produksi->format('d/m/Y') }}</td>
+                            <td><span class="badge badge-{{ $order->status }}">{{ str_replace('_', ' ', ucfirst($order->status)) }}</span></td>
+                            <td><a class="btn btn-sm btn-muted" href="{{ route('orders.show', $order) }}">Detail</a></td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="5">Tidak ada pesanan aktif.</td></tr>
+                    @endforelse
+                    </tbody>
+                </table>
+            </div>
+            <div class="mobile-record-list">
                 @forelse ($activeOrders as $order)
-                    <tr>
-                        <td>{{ $order->kode_order }}</td>
-                        <td>{{ $order->customer?->nama ?? '-' }}</td>
-                        <td>{{ $order->deadline_produksi->format('d/m/Y') }}</td>
-                        <td><span class="badge badge-{{ $order->status }}">{{ str_replace('_', ' ', ucfirst($order->status)) }}</span></td>
-                        <td><a class="btn btn-sm btn-muted" href="{{ route('orders.show', $order) }}">Detail</a></td>
-                    </tr>
+                    <details class="mobile-record">
+                        <summary class="mobile-record-summary">
+                            <span class="mobile-record-heading">
+                                <strong class="mobile-record-title">{{ $order->kode_order }}</strong>
+                                <small class="mobile-record-subtitle">{{ $order->customer?->nama ?? '-' }} · Deadline {{ $order->deadline_produksi->format('d/m/Y') }}</small>
+                            </span>
+                            <span class="mobile-record-summary-end">
+                                <span class="badge badge-{{ $order->status }}">{{ str_replace('_', ' ', ucfirst($order->status)) }}</span>
+                                <span class="mobile-record-toggle" aria-hidden="true"></span>
+                            </span>
+                        </summary>
+                        <div class="mobile-record-details">
+                            <div class="mobile-record-info">
+                                <div><span class="mobile-record-label">Pelanggan</span><span class="mobile-record-value">{{ $order->customer?->nama ?? '-' }}</span></div>
+                                <div><span class="mobile-record-label">Deadline</span><span class="mobile-record-value">{{ $order->deadline_produksi->format('d/m/Y') }}</span></div>
+                                <div><span class="mobile-record-label">Status</span><span class="mobile-record-value">{{ str_replace('_', ' ', ucfirst($order->status)) }}</span></div>
+                            </div>
+                            <div class="mobile-record-actions">
+                                <a class="btn btn-sm btn-muted" href="{{ route('orders.show', $order) }}">Detail Order</a>
+                            </div>
+                        </div>
+                    </details>
                 @empty
-                    <tr><td colspan="5">Tidak ada pesanan aktif.</td></tr>
+                    <p class="mobile-record-empty">Tidak ada pesanan aktif.</p>
                 @endforelse
-                </tbody>
-            </table>
+            </div>
         </div>
     </section>
 

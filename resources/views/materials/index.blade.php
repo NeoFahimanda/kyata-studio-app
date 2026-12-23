@@ -27,7 +27,7 @@
         <button class="btn btn-muted" type="submit">Filter</button>
     </form>
 
-    <div class="material-table-wrap">
+    <div class="material-table-wrap desktop-table-wrap">
         <table class="material-table">
             <thead>
                 <tr><th>Bahan</th><th>Stok</th><th>Biaya/Unit</th><th>Lokasi</th><th>Kondisi</th><th>Aksi</th></tr>
@@ -65,6 +65,44 @@
                 @endforelse
             </tbody>
         </table>
+    </div>
+    <div class="mobile-record-list">
+        @forelse ($materials as $material)
+            <details class="mobile-record">
+                <summary class="mobile-record-summary">
+                    <span class="mobile-record-heading">
+                        <strong class="mobile-record-title">{{ $material->name }}</strong>
+                        <small class="mobile-record-subtitle">{{ $material->code }} · {{ ucwords(str_replace('_', ' ', $material->category)) }}</small>
+                    </span>
+                    <span class="mobile-record-summary-end">
+                        @if ($material->stock <= $material->min_stock_alert)
+                            <span class="task-badge task-badge-restock">Menipis</span>
+                        @else
+                            <span class="badge badge-selesai">Aman</span>
+                        @endif
+                        <span class="mobile-record-toggle" aria-hidden="true"></span>
+                    </span>
+                </summary>
+                <div class="mobile-record-details">
+                    <div class="mobile-record-info">
+                        <div><span class="mobile-record-label">Stok</span><span class="mobile-record-value">{{ $material->stock }} {{ $material->unit }}</span></div>
+                        <div><span class="mobile-record-label">Batas Minimum</span><span class="mobile-record-value">{{ $material->min_stock_alert }} {{ $material->unit }}</span></div>
+                        <div><span class="mobile-record-label">Biaya/Unit</span><span class="mobile-record-value">Rp {{ number_format($material->unit_cost, 0, ',', '.') }}</span></div>
+                        <div><span class="mobile-record-label">Lokasi</span><span class="mobile-record-value">{{ $material->location ?: '-' }}</span></div>
+                    </div>
+                    <div class="mobile-record-actions">
+                        <a class="btn btn-sm btn-muted" href="{{ route('materials.show', $material) }}">Detail</a>
+                        <a class="btn btn-sm btn-muted" href="{{ route('materials.edit', $material) }}">Edit</a>
+                        <form class="inline" action="{{ route('materials.destroy', $material) }}" method="POST" data-confirm-title="Hapus bahan baku" data-confirm-message="Hapus {{ $material->name }} dan riwayat mutasinya?" data-confirm-action="Ya, hapus" data-confirm-variant="danger">
+                            @csrf @method('DELETE')
+                            <button class="btn btn-sm btn-danger" type="submit">Hapus</button>
+                        </form>
+                    </div>
+                </div>
+            </details>
+        @empty
+            <p class="mobile-record-empty">Belum ada data bahan baku.</p>
+        @endforelse
     </div>
     {{ $materials->links() }}
 @endsection
