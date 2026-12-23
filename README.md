@@ -23,8 +23,6 @@ ada, lalu jalankan:
 php artisan migrate --seed
 ```
 
-Akun demo memakai password `password`:
-
 | Role          | Email                  |
 | ------------- | ---------------------- |
 | Admin / owner | `admin@kyata.studio`   |
@@ -126,16 +124,39 @@ php artisan optimize:clear
 ## Web Push
 
 Web Push membutuhkan HTTPS (localhost diperbolehkan) dan izin notifikasi dari
-browser. Atur `VAPID_SUBJECT`, lalu buat pasangan kunci di environment deploy:
+browser. Package `laravel-notification-channels/webpush` dan tabel subscription
+sudah disiapkan. Config menerima `WEBPUSH_VAPID_PUBLIC_KEY`,
+`WEBPUSH_VAPID_PRIVATE_KEY`, dan `WEBPUSH_VAPID_SUBJECT`; subject default:
+`mailto:admin@fahimanda.my.id`.
 
 ```sh
 php artisan webpush:vapid
 php artisan migrate --force
 ```
 
-Simpan `VAPID_PUBLIC_KEY` dan `VAPID_PRIVATE_KEY` hanya di `.env` server.
-Public key dipakai halaman Profil untuk mendaftarkan browser; jangan commit
-private key ke repository.
+Perintah package `webpush:vapid` mengisi nama variabel `VAPID_*` lama, yang
+tetap didukung sebagai fallback. Public key dipakai halaman Profil untuk
+mendaftarkan browser. Simpan private key hanya di `.env` server.
+
+Profil menyediakan tombol **Aktifkan Notif HP** dan **Tes Notif**. Push order
+baru dikirim ke admin dan PIC; perubahan status dikirim saat order siap diambil,
+dikirim, atau selesai. Konfirmasi pembayaran lunas juga mengirim push. Perintah
+`push:daily-digest` merangkum tagihan lewat jatuh tempo, invoice yang belum
+dicetak, dan bahan menipis untuk admin serta petugas. Scheduler menjalankannya
+setiap hari pukul 08:00 WIB, tanpa overlap.
+
+Aktifkan Laravel Scheduler di STB dengan satu cron entry (sesuaikan direktori
+aplikasi):
+
+```cron
+* * * * * cd /path/to/kyata-studio-app && php artisan schedule:run >> /dev/null 2>&1
+```
+
+Jalankan digest manual saat perlu:
+
+```sh
+php artisan push:daily-digest
+```
 
 ## Pengujian
 

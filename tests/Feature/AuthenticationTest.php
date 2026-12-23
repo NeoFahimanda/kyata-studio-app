@@ -112,7 +112,7 @@ class AuthenticationTest extends TestCase
         $this->get(route('products.edit', 1))->assertForbidden();
         $this->get(route('customers.index'))->assertOk();
         $this->get(route('orders.index'))->assertOk();
-        $this->get(route('dashboard'))->assertForbidden();
+        $this->get(route('dashboard'))->assertRedirect(route('orders.index'));
         $this->get(route('orders.report'))->assertForbidden();
 
         $this->assertFalse(Route::has('orders.destroy'));

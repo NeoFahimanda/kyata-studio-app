@@ -53,6 +53,14 @@
         <tr><th>Pelanggan</th><td>{{ $order->customer->nama }} ({{ $order->customer->instansi_komunitas }})</td></tr>
         <tr><th>Petugas</th><td>{{ $order->user->name }}</td></tr>
         <tr><th>Deadline Produksi</th><td>{{ $order->deadline_produksi->format('d/m/Y') }}</td></tr>
+        <tr><th>Subtotal</th><td>Rp {{ number_format($order->total_harga, 0, ',', '.') }}</td></tr>
+        <tr>
+            <th>Diskon</th>
+            <td>- Rp {{ number_format($order->discount_amount, 0, ',', '.') }}
+                @if ($order->discount_amount > 0 && $order->discount_note) <small>({{ $order->discount_note }})</small> @endif
+            </td>
+        </tr>
+        <tr><th>Ongkos Kirim</th><td>Rp {{ number_format($order->ongkos_kirim, 0, ',', '.') }}</td></tr>
         <tr><th>Total Tagihan</th><td>Rp {{ number_format($order->grand_total, 0, ',', '.') }}</td></tr>
         <tr><th>Sisa Tagihan</th><td>Rp {{ number_format($order->balance_due, 0, ',', '.') }}</td></tr>
     </table>
@@ -62,7 +70,7 @@
             <tr><th>Tanggal Order</th><td>{{ $order->tanggal_order->format('d/m/Y') }}</td></tr>
             <tr><th>Tanggal Selesai</th><td>{{ $order->tanggal_selesai?->format('d/m/Y') ?? '-' }}</td></tr>
             <tr><th>Status Order</th><td><span class="badge badge-{{ $order->status }}">{{ str_replace('_', ' ', ucfirst($order->status)) }}</span></td></tr>
-            <tr><th>Total Harga</th><td>Rp {{ number_format($order->total_harga, 0, ',', '.') }}</td></tr>
+            <tr><th>Subtotal</th><td>Rp {{ number_format($order->total_harga, 0, ',', '.') }}</td></tr>
             <tr><th>No. Invoice</th><td>{{ $order->invoice_number ?? '-' }}</td></tr>
             <tr><th>Status Pembayaran</th><td><span class="badge badge-payment-{{ $order->payment_status }}">{{ str_replace('_', ' ', ucfirst($order->payment_status)) }}</span></td></tr>
             <tr><th>Metode Pembayaran</th><td>{{ $order->payment_method ?: '-' }}</td></tr>
@@ -177,7 +185,7 @@
         </form>
     </section>
     <section class="payment-form">
-        <h2>Perbarui Pembayaran &amp; Ongkir</h2>
+        <h2>Perbarui Pembayaran, Diskon &amp; Ongkir</h2>
         <form action="{{ route('orders.payment', $order) }}" method="POST">
             @csrf @method('PUT')
             <div class="form-grid">
@@ -202,6 +210,14 @@
                 <label>Ongkos Kirim (Rp)
                     <input type="number" name="ongkos_kirim" min="0" value="{{ old('ongkos_kirim', $order->ongkos_kirim) }}">
                 </label>
+                @if (auth()->user()->role === 'admin')
+                    <label>Diskon (Rp)
+                        <input type="number" name="discount_amount" min="0" value="{{ old('discount_amount', $order->discount_amount) }}">
+                    </label>
+                    <label>Catatan Diskon
+                        <input type="text" name="discount_note" maxlength="255" value="{{ old('discount_note', $order->discount_note) }}">
+                    </label>
+                @endif
                 <label>Tanggal Pembayaran
                     <input type="date" name="payment_date" value="{{ old('payment_date', $order->payment_date?->format('Y-m-d')) }}">
                 </label>
@@ -215,6 +231,8 @@
             @error('ongkos_kirim') <div class="error">{{ $message }}</div> @enderror
             @error('payment_date') <div class="error">{{ $message }}</div> @enderror
             @error('payment_due_date') <div class="error">{{ $message }}</div> @enderror
+            @error('discount_amount') <div class="error">{{ $message }}</div> @enderror
+            @error('discount_note') <div class="error">{{ $message }}</div> @enderror
             <button class="btn" type="submit">Simpan Pembayaran</button>
         </form>
     </section>

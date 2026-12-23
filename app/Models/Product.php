@@ -38,4 +38,21 @@ class Product extends Model
     {
         return $this->hasMany(OrderItem::class);
     }
+
+    public function priceTiers(): HasMany
+    {
+        return $this->hasMany(ProductPriceTier::class)->orderBy('min_qty');
+    }
+
+    public function resolveUnitPrice(int $qty): int
+    {
+        $tier = $this->relationLoaded('priceTiers')
+            ? $this->priceTiers->where('min_qty', '<=', $qty)->last()
+            : $this->priceTiers()
+                ->where('min_qty', '<=', $qty)
+                ->reorder('min_qty', 'desc')
+                ->first();
+
+        return $tier?->unit_price ?? $this->harga_satuan;
+    }
 }

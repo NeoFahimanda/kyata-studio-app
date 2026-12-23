@@ -44,7 +44,7 @@ class OrderController extends Controller
 
             $total = 0;
             foreach ($validated['items'] as $item) {
-                $product = Product::whereKey($item['product_id'])->lockForUpdate()->firstOrFail();
+                $product = Product::with('priceTiers')->whereKey($item['product_id'])->lockForUpdate()->firstOrFail();
                 $quantity = (int) $item['jumlah'];
 
                 if ($product->stok_bahan < $quantity) {
@@ -53,14 +53,15 @@ class OrderController extends Controller
                     ]);
                 }
 
+                $unitPrice = $product->resolveUnitPrice($quantity);
                 $product->decrement('stok_bahan', $quantity);
                 $order->orderItems()->create([
                     'product_id' => $product->id,
                     'jumlah' => $quantity,
-                    'harga_deal' => $product->harga_satuan,
+                    'harga_deal' => $unitPrice,
                     'catatan_desain' => $item['catatan_desain'] ?? null,
                 ]);
-                $total += $quantity * $product->harga_satuan;
+                $total += $quantity * $unitPrice;
             }
 
             $order->update(['total_harga' => $total]);

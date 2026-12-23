@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#23365c">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="web-push-public-key" content="{{ config('webpush.vapid.public_key') }}">
+    <meta name="vapid-public-key" content="{{ config('webpush.vapid.public_key') }}">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <link rel="manifest" href="/manifest.json">
@@ -119,9 +119,13 @@
         .product-order-select strong { display: block; font-size: 14px; }
         .product-variant { display: block; margin-top: 3px; color: #74829a; font-size: 12px; font-weight: 400; }
         .product-stock { color: #596986; font-size: 12px; white-space: nowrap; }
-        .product-order-fields { display: grid; grid-template-columns: minmax(140px, .35fr) minmax(0, 1fr); gap: 14px; margin-top: 14px; padding-left: 30px; }
+        .product-order-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px; margin-top: 14px; padding-left: 30px; }
         .product-field { margin: 0; color: #465876; font-size: 12px; }
         .product-field input:disabled { background: #f3f5fa; color: #8792a6; cursor: not-allowed; }
+        .unit-price-hint { display: block; min-height: 18px; margin: 8px 0 0 30px; color: #5875bc; font-size: 12px; }
+        .order-total-preview { display: grid; gap: 8px; max-width: 440px; margin: 20px 0; padding: 16px; border: 1px solid #dce5f4; border-radius: 12px; background: #fff; }
+        .order-total-preview div { display: flex; justify-content: space-between; gap: 16px; color: #596986; }
+        .order-total-preview div:last-child { padding-top: 8px; border-top: 1px solid #e7ebf3; color: #23365c; }
         .badge { display: inline-block; padding: 3px 9px; border-radius: 9999px; font-size: 13px; font-weight: bold; }
         .badge-selesai { background: #d1fae5; color: #065f46; }
         .badge-menunggu_dp { background: #fef3c7; color: #92400e; }

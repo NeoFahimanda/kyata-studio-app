@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\WebPushService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
@@ -44,6 +45,24 @@ class PushSubscriptionController extends Controller
         $request->user()->deletePushSubscription($validated['endpoint']);
 
         return response()->noContent();
+    }
+
+    public function test(Request $request, WebPushService $webPushService)
+    {
+        if (! $request->user()->pushSubscriptions()->exists()) {
+            return response()->json([
+                'message' => 'Aktifkan notifikasi pada browser ini terlebih dahulu.',
+            ], 422);
+        }
+
+        $webPushService->sendToUsers([$request->user()->id], [
+            'title' => 'Tes Notifikasi Kyata',
+            'body' => 'Notifikasi Web Push berhasil diproses untuk akun ini.',
+            'url' => route('profile.show', [], false),
+            'tag' => 'kyata-push-test',
+        ]);
+
+        return response()->json(['message' => 'Permintaan tes notifikasi diproses.']);
     }
 
     private function ensureTrustedEndpoint(string $endpoint): void

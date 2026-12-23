@@ -19,6 +19,7 @@
         <label for="harga_satuan">Harga Satuan (Rp)</label>
         <input type="number" min="0" name="harga_satuan" id="harga_satuan" value="{{ old('harga_satuan', 0) }}" required>
         @error('harga_satuan') <div class="error">{{ $message }}</div> @enderror
+        @include('products._price-tiers')
         <label for="stok_bahan">Stok Bahan / Produk Jadi</label>
         <input type="number" min="0" name="stok_bahan" id="stok_bahan" value="{{ old('stok_bahan', 0) }}" required>
         @error('stok_bahan') <div class="error">{{ $message }}</div> @enderror

@@ -15,12 +15,12 @@ class PwaTest extends TestCase
         $manifest = json_decode(file_get_contents(public_path('manifest.json')), true, 512, JSON_THROW_ON_ERROR);
 
         $this->assertSame('Kyata Art Studio', $manifest['name']);
-        $this->assertSame('K.A.S.', $manifest['short_name']);
+        $this->assertSame('Kyata', $manifest['short_name']);
         $this->assertSame('/dashboard', $manifest['start_url']);
         $this->assertSame('/', $manifest['scope']);
         $this->assertSame('standalone', $manifest['display']);
         $this->assertSame('#23365c', $manifest['theme_color']);
-        $this->assertSame('#edf1f8', $manifest['background_color']);
+        $this->assertSame('#e8effc', $manifest['background_color']);
         $this->assertCount(2, $manifest['icons']);
 
         foreach ($manifest['icons'] as $icon) {
@@ -47,6 +47,7 @@ class PwaTest extends TestCase
             ->get(route('dashboard'))
             ->assertOk()
             ->assertSee('<link rel="manifest" href="/manifest.json">', false)
+            ->assertSee('name="vapid-public-key"', false)
             ->assertSee('<link rel="apple-touch-icon" href="/images/icons/apple-touch-icon.png">', false)
             ->assertSee('<nav class="mobile-bottom-nav" aria-label="Navigasi bawah">', false);
         $html = $response->getContent();
@@ -62,6 +63,15 @@ class PwaTest extends TestCase
         $this->assertStringContainsString('Stock', $navigation[0]);
         $this->assertStringContainsString('Pelanggan', $navigation[0]);
         $this->assertStringContainsString('Laporan', $navigation[0]);
+    }
+
+    public function test_staff_pwa_start_url_redirects_to_orders_instead_of_admin_dashboard(): void
+    {
+        $staff = User::factory()->create(['role' => 'petugas']);
+
+        $this->actingAs($staff)
+            ->get(route('dashboard'))
+            ->assertRedirect(route('orders.index'));
     }
 
     public function test_staff_bottom_navigation_does_not_link_to_admin_pages(): void

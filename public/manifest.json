@@ -1,11 +1,11 @@
 {
   "name": "Kyata Art Studio",
-  "short_name": "K.A.S.",
+  "short_name": "Kyata",
   "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",
   "theme_color": "#23365c",
-  "background_color": "#edf1f8",
+  "background_color": "#e8effc",
   "icons": [
     {
       "src": "/images/icons/icon-192.png",

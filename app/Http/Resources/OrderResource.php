@@ -27,6 +27,8 @@ class OrderResource extends JsonResource
             'deadline_produksi' => $this->deadline_produksi?->toDateString(),
             'tanggal_selesai' => $this->tanggal_selesai?->toDateString(),
             'total_harga' => $this->total_harga,
+            'discount_amount' => $this->discount_amount,
+            'discount_note' => $this->discount_note,
             'status' => $this->status,
             'invoice_number' => $this->invoice_number,
             'payment_status' => $this->payment_status,

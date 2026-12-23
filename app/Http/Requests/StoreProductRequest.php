@@ -21,6 +21,10 @@ class StoreProductRequest extends FormRequest
             'stok_bahan' => 'required|integer|min:0',
             'category_id' => 'required|integer|exists:categories,id',
             'foto_produk' => 'nullable|string|max:255',
+            'price_tiers' => 'nullable|array',
+            'price_tiers.*' => 'array:min_qty,unit_price',
+            'price_tiers.*.min_qty' => 'required|integer|min:2|distinct',
+            'price_tiers.*.unit_price' => 'required|integer|min:0',
         ];
     }
 }

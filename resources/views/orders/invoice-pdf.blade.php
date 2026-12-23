@@ -30,6 +30,7 @@
         .totals-area .label { width: 18%; }
         .totals-area .amount { width: 18%; }
         .totals-area .blank { width: 54%; }
+        .totals-area .discount-note { display: block; color: #777; font-size: 8px; white-space: normal; }
         .totals-area .grand td { background: #dfe3f7; color: #23365c; font-size: 13px; font-weight: bold; }
         .payment-method { color: #5875bc; font-size: 11px; font-weight: bold; text-align: left !important; }
         .payment-method span { padding-left: 35px; color: #23365c; }
@@ -122,6 +123,15 @@
 
     <table class="totals-area">
         <tr><td class="blank" colspan="3"></td><td class="label">Subtotal:</td><td class="amount">Rp {{ number_format($order->total_harga, 0, ',', '.') }}</td></tr>
+        @if ($order->discount_amount > 0)
+            <tr>
+                <td class="blank" colspan="3"></td>
+                <td class="label">Discount:
+                    @if ($order->discount_note)<small class="discount-note">{{ $order->discount_note }}</small>@endif
+                </td>
+                <td class="amount">- Rp {{ number_format($order->discount_amount, 0, ',', '.') }}</td>
+            </tr>
+        @endif
         @if ($order->ongkos_kirim > 0)
             <tr><td class="blank" colspan="3"></td><td class="label">Shipping:</td><td class="amount">Rp {{ number_format($order->ongkos_kirim, 0, ',', '.') }}</td></tr>
         @endif

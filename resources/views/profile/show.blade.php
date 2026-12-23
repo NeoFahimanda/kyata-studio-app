@@ -29,9 +29,11 @@
                 id="push-toggle"
                 type="button"
                 data-subscribe-url="{{ route('push.subscribe') }}"
-                data-unsubscribe-url="{{ route('push.unsubscribe') }}"
+                data-unsubscribe-url="{{ route('push.unsubscribe.post') }}"
                 disabled
             >Memeriksa dukungan…</button>
+            <button class="btn btn-muted" id="push-test" type="button"
+                data-test-url="{{ route('push.test') }}" disabled>Tes Notif</button>
             <span class="push-status" id="push-status" role="status" aria-live="polite"></span>
         </div>
     </section>
@@ -74,8 +76,9 @@
     <script>
         (() => {
             const button = document.getElementById('push-toggle');
+            const testButton = document.getElementById('push-test');
             const status = document.getElementById('push-status');
-            const publicKey = document.querySelector('meta[name="web-push-public-key"]')?.content;
+            const publicKey = document.querySelector('meta[name="vapid-public-key"]')?.content;
             const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
             const supported = window.isSecureContext
                 && 'serviceWorker' in navigator
@@ -87,6 +90,7 @@
             const setUnsupported = (message) => {
                 button.disabled = true;
                 button.textContent = 'Notifikasi tidak tersedia';
+                testButton.disabled = true;
                 status.textContent = message;
             };
 
@@ -133,11 +137,13 @@
 
                     if (subscription) {
                         button.disabled = false;
-                        button.textContent = 'Matikan Notifikasi';
+                        button.textContent = 'Matikan Notif HP';
+                        testButton.disabled = false;
                         status.textContent = 'Notifikasi aktif di browser ini.';
                         return subscription;
                     }
 
+                    testButton.disabled = true;
                     if (Notification.permission === 'denied') {
                         setUnsupported('Izin diblokir browser. Ubah izin situs di pengaturan browser.');
                         return null;
@@ -149,7 +155,7 @@
                     }
 
                     button.disabled = false;
-                    button.textContent = 'Aktifkan Notifikasi';
+                    button.textContent = 'Aktifkan Notif HP';
                     status.textContent = Notification.permission === 'granted'
                         ? 'Izin tersedia. Aktifkan notifikasi untuk browser ini.'
                         : 'Browser akan meminta izin saat tombol diaktifkan.';
@@ -170,7 +176,7 @@
                     const existingSubscription = await registration.pushManager.getSubscription();
 
                     if (existingSubscription) {
-                        await send(button.dataset.unsubscribeUrl, 'DELETE', {
+                        await send(button.dataset.unsubscribeUrl, 'POST', {
                             endpoint: existingSubscription.endpoint,
                         });
                         await existingSubscription.unsubscribe();
@@ -201,6 +207,19 @@
 
                 await refresh();
                 if (errorMessage) status.textContent = errorMessage;
+            });
+
+            testButton.addEventListener('click', async () => {
+                testButton.disabled = true;
+                let message = '';
+                try {
+                    await send(testButton.dataset.testUrl, 'POST', {});
+                    message = 'Permintaan tes notifikasi diproses.';
+                } catch (error) {
+                    message = error.message || 'Tes notifikasi gagal.';
+                }
+                await refresh();
+                status.textContent = message;
             });
 
             refresh();

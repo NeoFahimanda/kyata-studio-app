@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreProductRequest;
 use App\Models\Category;
 use App\Models\Product;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 
 class ProductController extends Controller
@@ -19,17 +20,26 @@ class ProductController extends Controller
     public function create()
     {
         $categories = Category::orderBy('nama_kategori')->get();
+        $priceTiers = [];
 
-        return view('products.create', compact('categories'));
+        return view('products.create', compact('categories', 'priceTiers'));
     }
 
     public function store(StoreProductRequest $request)
     {
         $validated = $request->validated();
-        Product::create($validated);
+        $priceTiers = $validated['price_tiers'] ?? [];
+        unset($validated['price_tiers']);
+
+        $product = DB::transaction(function () use ($validated, $priceTiers) {
+            $product = Product::create($validated);
+            $this->syncPriceTiers($product, $priceTiers);
+
+            return $product;
+        });
 
         return redirect()->route('products.index')
-            ->with('success', "Produk \"{$validated['nama_produk']}\" berhasil ditambahkan.");
+            ->with('success', "Produk \"{$product->nama_produk}\" berhasil ditambahkan.");
     }
 
     public function show(string $id)
@@ -41,10 +51,13 @@ class ProductController extends Controller
 
     public function edit(string $id)
     {
-        $product = Product::findOrFail($id);
+        $product = Product::with('priceTiers')->findOrFail($id);
         $categories = Category::orderBy('nama_kategori')->get();
+        $priceTiers = $product->priceTiers
+            ->map(fn ($tier) => ['min_qty' => $tier->min_qty, 'unit_price' => $tier->unit_price])
+            ->all();
 
-        return view('products.edit', compact('product', 'categories'));
+        return view('products.edit', compact('product', 'categories', 'priceTiers'));
     }
 
     public function update(Request $request, string $id)
@@ -58,11 +71,27 @@ class ProductController extends Controller
             'stok_bahan' => 'required|integer|min:0',
             'category_id' => 'required|integer|exists:categories,id',
             'foto_produk' => 'nullable|string|max:255',
+            'price_tiers' => 'nullable|array',
+            'price_tiers.*' => 'array:min_qty,unit_price',
+            'price_tiers.*.min_qty' => 'required|integer|min:2|distinct',
+            'price_tiers.*.unit_price' => 'required|integer|min:0',
         ]);
-        $product->update($validated);
+        $priceTiers = $validated['price_tiers'] ?? [];
+        unset($validated['price_tiers']);
+
+        DB::transaction(function () use ($product, $validated, $priceTiers) {
+            $product->update($validated);
+            $this->syncPriceTiers($product, $priceTiers);
+        });
 
         return redirect()->route('products.index')
             ->with('success', "Produk \"{$product->nama_produk}\" berhasil diperbarui.");
+    }
+
+    private function syncPriceTiers(Product $product, array $priceTiers): void
+    {
+        $product->priceTiers()->delete();
+        $product->priceTiers()->createMany(array_values($priceTiers));
     }
 
     public function destroy(string $id)

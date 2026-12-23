@@ -10,6 +10,10 @@ class DashboardController extends Controller
 {
     public function index(StatsService $statsService)
     {
+        if (auth()->user()->role !== 'admin') {
+            return redirect()->route('orders.index');
+        }
+
         $stats = $statsService->getSummary();
         $activeOrders = Order::with('customer')
             ->whereIn('status', ['menunggu_dp', 'diproses', 'siap_diambil', 'dikirim'])

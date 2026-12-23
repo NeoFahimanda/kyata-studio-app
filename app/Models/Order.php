@@ -30,6 +30,8 @@ class Order extends Model
         'deadline_produksi',
         'tanggal_selesai',
         'total_harga',
+        'discount_amount',
+        'discount_note',
         'status',
         'invoice_number',
         'invoice_generated_at',
@@ -53,6 +55,7 @@ class Order extends Model
             'deadline_produksi' => 'date',
             'tanggal_selesai' => 'date',
             'total_harga' => 'integer',
+            'discount_amount' => 'integer',
             'invoice_generated_at' => 'datetime',
             'payment_date' => 'date',
             'payment_due_date' => 'date',
@@ -63,7 +66,7 @@ class Order extends Model
 
     public function getGrandTotalAttribute(): int
     {
-        return $this->total_harga + $this->ongkos_kirim;
+        return max(0, $this->total_harga - $this->discount_amount) + $this->ongkos_kirim;
     }
 
     public function getPaidAmountAttribute(): int

@@ -5,13 +5,11 @@ namespace App\Services;
 use App\Models\Material;
 use App\Models\Order;
 use App\Models\User;
-use App\Notifications\StudioPushNotification;
-use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Log;
-use Throwable;
 
 class StudioPushService
 {
+    public function __construct(private readonly WebPushService $webPushService) {}
+
     public function orderCreated(Order $order): void
     {
         $order->loadMissing(['customer', 'user']);
@@ -20,7 +18,7 @@ class StudioPushService
         $this->notifyAdminsAndPic(
             $order->user,
             "Order baru {$order->kode_order}",
-            "Order dari {$customerName} berhasil dibuat.",
+            "Order dari {$customerName} berhasil dibuat dengan status menunggu_dp.",
             route('orders.show', $order, false),
             "order-{$order->id}-created",
         );
@@ -28,6 +26,10 @@ class StudioPushService
 
     public function orderStatusChanged(Order $order): void
     {
+        if (! in_array($order->status, ['siap_diambil', 'dikirim', 'selesai'], true)) {
+            return;
+        }
+
         $order->loadMissing('user');
 
         $this->notifyAdminsAndPic(
@@ -39,16 +41,29 @@ class StudioPushService
         );
     }
 
+    public function paymentCompleted(Order $order): void
+    {
+        $order->loadMissing('user');
+
+        $this->notifyAdminsAndPic(
+            $order->user,
+            'Pembayaran lunas',
+            "Pembayaran order {$order->kode_order} telah lunas.",
+            route('orders.show', $order, false),
+            "order-{$order->id}-payment-lunas",
+        );
+    }
+
     public function materialRestockRequired(Material $material): void
     {
-        $this->send(
-            User::query()->where('role', 'admin')->get(),
-            new StudioPushNotification(
-                'Stok bahan menipis',
-                "{$material->name} tersisa {$material->stock} {$material->unit}; batas minimal {$material->min_stock_alert}.",
-                route('materials.show', $material, false),
-                "material-{$material->id}-restock",
-            ),
+        $this->webPushService->sendToUsers(
+            User::query()->where('role', 'admin')->pluck('id'),
+            [
+                'title' => 'Stok bahan menipis',
+                'body' => "{$material->name} tersisa {$material->stock} {$material->unit}; batas minimal {$material->min_stock_alert}.",
+                'url' => route('materials.show', $material, false),
+                'tag' => "material-{$material->id}-restock",
+            ],
         );
     }
 
@@ -59,34 +74,12 @@ class StudioPushService
         string $url,
         string $tag,
     ): void {
-        $recipients = User::query()->where('role', 'admin')->get();
+        $recipientIds = User::query()->where('role', 'admin')->pluck('id');
 
         if ($pic) {
-            $recipients->push($pic);
+            $recipientIds->push($pic->id);
         }
 
-        $this->send(
-            $recipients->unique('id'),
-            new StudioPushNotification($title, $body, $url, $tag),
-        );
-    }
-
-    private function send(Collection $recipients, StudioPushNotification $notification): void
-    {
-        foreach ($recipients as $recipient) {
-            try {
-                if (! $recipient->pushSubscriptions()->exists()) {
-                    continue;
-                }
-
-                $recipient->notify($notification);
-            } catch (Throwable $exception) {
-                Log::warning('Web Push delivery failed.', [
-                    'user_id' => $recipient->getKey(),
-                    'tag' => $notification->tag,
-                    'exception' => $exception::class,
-                ]);
-            }
-        }
+        $this->webPushService->sendToUsers($recipientIds, compact('title', 'body', 'url', 'tag'));
     }
 }

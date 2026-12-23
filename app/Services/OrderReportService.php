@@ -28,12 +28,12 @@ class OrderReportService
     public function getSummary(?int $month = null, ?int $year = null): array
     {
         $orders = $this->applyDateFilter(Order::query(), $month, $year)
-            ->get(['status', 'total_harga', 'payment_status', 'nominal_dp', 'ongkos_kirim']);
+            ->get(['status', 'total_harga', 'discount_amount', 'payment_status', 'nominal_dp', 'ongkos_kirim']);
         $nonCancelled = $orders->where('status', '!=', 'dibatalkan');
 
         return [
             'total_orders' => $orders->count(),
-            'total_omzet' => $nonCancelled->sum('total_harga'),
+            'total_omzet' => $nonCancelled->sum(fn (Order $order) => $order->grand_total),
             'total_lunas' => $nonCancelled
                 ->where('payment_status', 'lunas')
                 ->sum(fn (Order $order) => $order->grand_total),

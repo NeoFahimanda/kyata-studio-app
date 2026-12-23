@@ -16,10 +16,13 @@ class StatsService
             'total_produk' => Product::count(),
             'total_pelanggan' => Customer::count(),
             'order_aktif' => Order::whereIn('status', ['menunggu_dp', 'diproses', 'siap_diambil', 'dikirim'])->count(),
-            'total_omzet' => (clone $validOrders)->sum('total_harga'),
+            'total_omzet' => (clone $validOrders)
+                ->get(['total_harga', 'discount_amount', 'ongkos_kirim'])
+                ->sum(fn (Order $order) => $order->grand_total),
             'omzet_bulan_ini' => (clone $validOrders)
                 ->whereBetween('tanggal_order', [now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString()])
-                ->sum('total_harga'),
+                ->get(['total_harga', 'discount_amount', 'ongkos_kirim'])
+                ->sum(fn (Order $order) => $order->grand_total),
         ];
     }
 
@@ -31,9 +34,9 @@ class StatsService
 
         foreach (Order::where('status', '!=', 'dibatalkan')
             ->whereBetween('tanggal_order', [$firstMonth->toDateString(), $lastMonth->toDateString()])
-            ->get(['tanggal_order', 'total_harga']) as $order) {
+            ->get(['tanggal_order', 'total_harga', 'discount_amount', 'ongkos_kirim']) as $order) {
             $revenueByMonth[$order->tanggal_order->format('Y-m')] =
-                ($revenueByMonth[$order->tanggal_order->format('Y-m')] ?? 0) + $order->total_harga;
+                ($revenueByMonth[$order->tanggal_order->format('Y-m')] ?? 0) + $order->grand_total;
         }
 
         $monthLabels = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'];

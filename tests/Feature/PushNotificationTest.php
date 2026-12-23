@@ -25,6 +25,10 @@ class PushNotificationTest extends TestCase
         $this->deleteJson(route('push.unsubscribe'), [
             'endpoint' => 'https://fcm.googleapis.com/fcm/send/subscription',
         ])->assertUnauthorized();
+        $this->postJson(route('push.unsubscribe'), [
+            'endpoint' => 'https://fcm.googleapis.com/fcm/send/subscription',
+        ])->assertUnauthorized();
+        $this->postJson(route('push.test'))->assertUnauthorized();
 
         $user = User::factory()->create();
 
@@ -70,14 +74,34 @@ class PushNotificationTest extends TestCase
         ]);
 
         $this->actingAs($otherUser)
-            ->deleteJson(route('push.unsubscribe'), ['endpoint' => $payload['endpoint']])
+            ->postJson(route('push.unsubscribe'), ['endpoint' => $payload['endpoint']])
             ->assertNoContent();
         $this->assertDatabaseHas('push_subscriptions', ['endpoint' => $payload['endpoint']]);
 
         $this->actingAs($user)
-            ->deleteJson(route('push.unsubscribe'), ['endpoint' => $payload['endpoint']])
+            ->postJson(route('push.unsubscribe'), ['endpoint' => $payload['endpoint']])
             ->assertNoContent();
         $this->assertDatabaseMissing('push_subscriptions', ['endpoint' => $payload['endpoint']]);
+    }
+
+    public function test_user_can_send_a_test_push_only_to_their_subscriptions(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create();
+        $otherUser = User::factory()->create();
+        $this->addSubscription($user, 'test-user');
+        $this->addSubscription($otherUser, 'test-other');
+
+        $this->actingAs($user)
+            ->postJson(route('push.test'))
+            ->assertOk()
+            ->assertJsonPath('message', 'Permintaan tes notifikasi diproses.');
+
+        $this->assertCount(1, Notification::sent($user, StudioPushNotification::class));
+        $this->assertCount(0, Notification::sent($otherUser, StudioPushNotification::class));
+
+        $user->deletePushSubscription('https://fcm.googleapis.com/fcm/send/test-user');
+        $this->postJson(route('push.test'))->assertUnprocessable();
     }
 
     public function test_web_and_api_order_events_notify_admin_and_pic_once(): void
@@ -106,7 +130,21 @@ class PushNotificationTest extends TestCase
         );
 
         $this->put(route('orders.status', $webOrder), ['status' => 'diproses'])->assertRedirect();
+        $this->assertNotificationCount($admin, 1);
+        $this->put(route('orders.status', $webOrder), ['status' => 'siap_diambil'])->assertRedirect();
         $this->assertNotificationCount($admin, 2);
+        $this->put(route('orders.status', $webOrder), ['status' => 'dikirim'])->assertRedirect();
+        $this->assertNotificationCount($admin, 3);
+        $this->put(route('orders.payment', $webOrder), [
+            'payment_status' => 'lunas',
+        ])->assertRedirect();
+        $this->assertNotificationCount($admin, 4);
+        $this->put(route('orders.payment', $webOrder), [
+            'payment_status' => 'lunas',
+        ])->assertRedirect();
+        $this->assertNotificationCount($admin, 4);
+        $this->put(route('orders.status', $webOrder), ['status' => 'selesai'])->assertRedirect();
+        $this->assertNotificationCount($admin, 5);
 
         $apiResponse = $this->postJson('/api/orders', [
             'customer_id' => $customer->id,
@@ -116,11 +154,67 @@ class PushNotificationTest extends TestCase
         ])->assertCreated();
         $apiOrderId = $apiResponse->json('data.id');
 
-        $this->assertNotificationCount($admin, 3);
+        $this->assertNotificationCount($admin, 6);
         $this->assertNotificationCount($staff, 1);
         $this->putJson("/api/orders/{$apiOrderId}/status", ['status' => 'diproses'])->assertOk();
-        $this->assertNotificationCount($admin, 4);
+        $this->assertNotificationCount($admin, 6);
+        $this->putJson("/api/orders/{$apiOrderId}/status", ['status' => 'siap_diambil'])->assertOk();
+        $this->assertNotificationCount($admin, 7);
         $this->assertNotificationCount($staff, 2);
+    }
+
+    public function test_daily_digest_sends_summary_to_admin_and_petugas(): void
+    {
+        Notification::fake();
+        $admin = User::factory()->create(['role' => 'admin']);
+        $staff = User::factory()->create(['role' => 'petugas']);
+        $this->addSubscription($admin, 'digest-admin');
+        $this->addSubscription($staff, 'digest-staff');
+        [$customer, $product] = $this->createCatalog();
+        Order::create([
+            'kode_order' => 'KYT-DIGEST-'.uniqid(),
+            'customer_id' => $customer->id,
+            'user_id' => $staff->id,
+            'tanggal_order' => today()->subDays(3),
+            'deadline_produksi' => today()->addDays(3),
+            'total_harga' => 1000,
+            'status' => 'diproses',
+            'payment_status' => 'dp',
+            'payment_due_date' => today()->subDay(),
+            'invoice_generated_at' => null,
+        ]);
+        Order::create([
+            'kode_order' => 'KYT-DIGEST-CANCELLED-'.uniqid(),
+            'customer_id' => $customer->id,
+            'user_id' => $staff->id,
+            'tanggal_order' => today()->subDays(3),
+            'deadline_produksi' => today()->addDays(3),
+            'total_harga' => 1000,
+            'status' => 'dibatalkan',
+            'payment_status' => 'belum_lunas',
+            'payment_due_date' => today()->subDay(),
+            'invoice_generated_at' => null,
+        ]);
+        Material::create([
+            'code' => 'MAT-DIGEST-'.uniqid(),
+            'name' => 'Bahan Menipis',
+            'category' => 'bahan_baku',
+            'unit' => 'pcs',
+            'stock' => 1,
+            'min_stock_alert' => 3,
+            'unit_cost' => 1000,
+        ]);
+
+        $this->artisan('push:daily-digest')
+            ->expectsOutputToContain('Jatuh tempo terlewat: 1')
+            ->assertExitCode(0);
+
+        $this->assertNotificationCount($admin, 1);
+        $this->assertNotificationCount($staff, 1);
+        $notification = Notification::sent($staff, StudioPushNotification::class)->first();
+        $this->assertStringContainsString('Invoice belum dicetak: 1', $notification->body);
+        $this->assertStringContainsString('Restock bahan: 1', $notification->body);
+        $this->assertSame('daily-digest-'.today()->toDateString(), $notification->tag);
     }
 
     public function test_material_push_alert_is_sent_once_when_stock_crosses_minimum(): void
@@ -187,10 +281,11 @@ class PushNotificationTest extends TestCase
         $this->actingAs($user)
             ->get(route('profile.show'))
             ->assertOk()
-            ->assertSee('Aktifkan Notifikasi')
-            ->assertSee('web-push-public-key', false)
+            ->assertSee('Aktifkan Notif HP')
+            ->assertSee('vapid-public-key', false)
             ->assertSee(route('push.subscribe'), false)
-            ->assertSee(route('push.unsubscribe'), false);
+            ->assertSee(route('push.unsubscribe.post'), false)
+            ->assertSee(route('push.test'), false);
     }
 
     private function subscriptionPayload(): array

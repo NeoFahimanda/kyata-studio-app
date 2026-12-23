@@ -107,7 +107,7 @@ class InvoicePaymentTest extends TestCase
                 'Rincian Produk',
                 'Perbarui PIC',
                 'Pengiriman & Distribusi',
-                'Perbarui Pembayaran & Ongkir',
+                'Perbarui Pembayaran, Diskon & Ongkir',
             ]);
 
         $this->put(route('orders.pic', $order), ['user_id' => $newPic->id])

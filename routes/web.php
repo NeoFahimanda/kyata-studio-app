@@ -29,8 +29,9 @@ Route::post('/logout', [AuthController::class, 'logout'])
     ->name('logout');
 
 Route::middleware('auth')->group(function () {
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
     Route::middleware('admin')->group(function () {
-        Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
         Route::get('/orders/report', [OrderController::class, 'report'])->name('orders.report');
         Route::get('/orders/report/pdf', [OrderController::class, 'exportReportPdf'])->name('orders.report.pdf');
         Route::resource('materials', MaterialController::class);
@@ -67,4 +68,8 @@ Route::middleware('auth')->group(function () {
         ->name('push.subscribe');
     Route::delete('/push/unsubscribe', [PushSubscriptionController::class, 'destroy'])
         ->name('push.unsubscribe');
+    Route::post('/push/unsubscribe', [PushSubscriptionController::class, 'destroy'])
+        ->name('push.unsubscribe.post');
+    Route::post('/push/test', [PushSubscriptionController::class, 'test'])
+        ->name('push.test');
 });

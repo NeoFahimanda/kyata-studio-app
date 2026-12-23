@@ -63,7 +63,7 @@ class OrderController extends Controller
     public function create()
     {
         $customers = Customer::where('status', 'aktif')->orderBy('nama')->get();
-        $products = Product::with('category')->orderBy('nama_produk')->get();
+        $products = Product::with(['category', 'priceTiers'])->orderBy('nama_produk')->get();
         $staffUsers = User::orderBy('name')->get(['id', 'name']);
 
         return view('orders.create', compact('customers', 'products', 'staffUsers'));
@@ -71,7 +71,8 @@ class OrderController extends Controller
 
     public function store(Request $request, StudioPushService $pushService)
     {
-        $validated = $request->validate([
+        $canOverridePricing = $request->user()->role === 'admin';
+        $rules = [
             'customer_id' => 'required|integer|exists:customers,id',
             'user_id' => 'nullable|integer|exists:users,id',
             'tanggal_order' => 'required|date',
@@ -80,9 +81,29 @@ class OrderController extends Controller
             'items.*.product_id' => 'required|integer|exists:products,id',
             'items.*.jumlah' => 'required|integer|min:1',
             'items.*.catatan_desain' => 'nullable|string|max:255',
-        ]);
+        ];
+        if ($canOverridePricing) {
+            $rules += [
+                'items.*.harga_manual' => 'sometimes|boolean',
+                'items.*.harga_deal' => 'sometimes|integer|min:0',
+                'discount_amount' => 'nullable|integer|min:0',
+                'discount_note' => 'nullable|string|max:255',
+            ];
+        }
+        $validated = $request->validate($rules);
+        foreach ($validated['items'] as $index => $item) {
+            if ($canOverridePricing
+                && (int) ($item['harga_manual'] ?? 0) === 1
+                && ! isset($item['harga_deal'])) {
+                throw ValidationException::withMessages([
+                    "items.{$index}.harga_deal" => 'Masukkan harga satuan override.',
+                ]);
+            }
+        }
+        $discountAmount = $canOverridePricing ? (int) ($validated['discount_amount'] ?? 0) : 0;
+        $discountNote = $canOverridePricing ? ($validated['discount_note'] ?? null) : null;
 
-        $order = DB::transaction(function () use ($validated) {
+        $order = DB::transaction(function () use ($validated, $discountAmount, $discountNote, $canOverridePricing) {
             $order = Order::create([
                 'kode_order' => Order::generateCode(),
                 'customer_id' => $validated['customer_id'],
@@ -90,11 +111,13 @@ class OrderController extends Controller
                 'tanggal_order' => $validated['tanggal_order'],
                 'deadline_produksi' => $validated['deadline_produksi'],
                 'total_harga' => 0,
+                'discount_amount' => $discountAmount,
+                'discount_note' => $discountNote,
             ]);
 
             $total = 0;
             foreach ($validated['items'] as $item) {
-                $product = Product::whereKey($item['product_id'])->lockForUpdate()->firstOrFail();
+                $product = Product::with('priceTiers')->whereKey($item['product_id'])->lockForUpdate()->firstOrFail();
                 $quantity = (int) $item['jumlah'];
 
                 if ($product->stok_bahan < $quantity) {
@@ -103,14 +126,18 @@ class OrderController extends Controller
                     ]);
                 }
 
+                $manualPrice = $canOverridePricing && (int) ($item['harga_manual'] ?? 0) === 1;
+                $unitPrice = $manualPrice
+                    ? (int) $item['harga_deal']
+                    : $product->resolveUnitPrice($quantity);
                 $product->decrement('stok_bahan', $quantity);
                 $order->orderItems()->create([
                     'product_id' => $product->id,
                     'jumlah' => $quantity,
-                    'harga_deal' => $product->harga_satuan,
+                    'harga_deal' => $unitPrice,
                     'catatan_desain' => $item['catatan_desain'] ?? null,
                 ]);
-                $total += $quantity * $product->harga_satuan;
+                $total += $quantity * $unitPrice;
             }
 
             $order->update(['total_harga' => $total]);
@@ -207,20 +234,29 @@ class OrderController extends Controller
         );
     }
 
-    public function updatePayment(Request $request, string $id)
+    public function updatePayment(Request $request, string $id, StudioPushService $pushService)
     {
-        $validated = $request->validate([
+        $rules = [
             'payment_status' => 'required|in:belum_lunas,dp,lunas',
             'payment_method' => ['nullable', 'string', Rule::in(Order::PAYMENT_METHODS)],
             'nominal_dp' => 'nullable|integer|min:0',
             'payment_date' => 'nullable|date',
             'payment_due_date' => 'nullable|date',
             'ongkos_kirim' => 'nullable|integer|min:0',
-        ]);
+        ];
+        $canSetDiscount = $request->user()->role === 'admin';
+        if ($canSetDiscount) {
+            $rules += [
+                'discount_amount' => 'nullable|integer|min:0',
+                'discount_note' => 'nullable|string|max:255',
+            ];
+        }
+        $validated = $request->validate($rules);
 
         $paymentStatus = $validated['payment_status'];
         $order = Order::findOrFail($id);
-        $order->update([
+        $previousPaymentStatus = $order->payment_status;
+        $updates = [
             'payment_status' => $paymentStatus,
             'payment_method' => $validated['payment_method'] ?? null,
             'nominal_dp' => $paymentStatus === 'belum_lunas' ? 0 : ($validated['nominal_dp'] ?? 0),
@@ -229,10 +265,22 @@ class OrderController extends Controller
                 : ($validated['payment_date'] ?? null),
             'payment_due_date' => $validated['payment_due_date'] ?? null,
             'ongkos_kirim' => $validated['ongkos_kirim'] ?? 0,
-        ]);
+        ];
+        if ($canSetDiscount) {
+            $updates['discount_amount'] = $validated['discount_amount'] ?? $order->discount_amount;
+            $updates['discount_note'] = array_key_exists('discount_note', $validated)
+                ? $validated['discount_note']
+                : $order->discount_note;
+        }
+        $order->update($updates);
+        if ($previousPaymentStatus !== 'lunas' && $paymentStatus === 'lunas') {
+            $pushService->paymentCompleted($order);
+        }
 
         return redirect()->route('orders.show', $order)
-            ->with('success', 'Pembayaran dan ongkos kirim berhasil diperbarui.');
+            ->with('success', $canSetDiscount
+                ? 'Pembayaran, diskon, dan ongkos kirim berhasil diperbarui.'
+                : 'Pembayaran dan ongkos kirim berhasil diperbarui.');
     }
 
     public function invoice(string $id)
