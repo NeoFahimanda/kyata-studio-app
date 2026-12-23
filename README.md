@@ -55,8 +55,9 @@ php artisan storage:link
 - Pembuatan order berjalan dalam `DB::transaction`, mengunci baris produk,
   memvalidasi ketersediaan stok, mengurangi stok, menyimpan `harga_deal` saat
   transaksi, dan menghitung `total_harga`.
-- Transisi produksi: `menunggu_dp` → `diproses` → `siap_diambil` → `dikirim` → `selesai`.
-  Penyelesaian mengisi `tanggal_selesai`.
+- Transisi produksi: `menunggu_dp` → `diproses` → `siap_diambil` → `dikirim` → `selesai`;
+  dari `menunggu_dp`, order juga dapat dibatalkan. Status `selesai` hanya dapat
+  dipilih saat `payment_status === 'lunas'` dan mengisi `tanggal_selesai`.
 - Order hanya dapat dibatalkan ketika `menunggu_dp`; pembatalan mengembalikan
   stok item secara atomik.
 - Kategori produk hanya dapat dikelola admin. Pelanggan mempunyai tier
@@ -84,7 +85,6 @@ Contoh body order:
 ```json
 {
     "customer_id": 1,
-    "user_id": 2,
     "tanggal_order": "2026-11-24",
     "deadline_produksi": "2026-12-01",
     "items": [
@@ -97,8 +97,31 @@ Contoh body order:
 }
 ```
 
+Di Web, `orders.create` dapat memilih PIC melalui dropdown `user_id`, dan
+`orders.pic` dapat mengganti PIC order. API tidak menerima `user_id`;
+`POST /api/orders` otomatis menetapkan akun yang sedang login sebagai PIC.
+
 API mengembalikan HTTP 422 beserta nama produk jika stok tidak mencukupi.
 Rincian payload dan respons tersedia di [API.md](./API.md).
+
+## Deploy STB
+
+Atur `.env` production:
+
+```dotenv
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://fahimanda.my.id
+SESSION_DOMAIN=fahimanda.my.id
+```
+
+Jalankan setelah kode tersedia di STB:
+
+```sh
+php artisan migrate --force
+php artisan storage:link
+php artisan optimize:clear
+```
 
 ## Pengujian
 

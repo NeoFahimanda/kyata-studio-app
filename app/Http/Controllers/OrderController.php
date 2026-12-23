@@ -182,7 +182,10 @@ class OrderController extends Controller
             throw $exception;
         }
 
-        if ($oldPath && $oldPath !== $path && ! Storage::disk('public')->delete($oldPath)) {
+        if ($oldPath
+            && $oldPath !== $path
+            && Storage::disk('public')->exists($oldPath)
+            && ! Storage::disk('public')->delete($oldPath)) {
             throw new RuntimeException('File desain lama gagal dihapus dari storage.');
         }
 

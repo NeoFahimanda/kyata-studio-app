@@ -72,7 +72,23 @@ class MaterialStockTest extends TestCase
         $this->post(route('materials.movements.store', $material), [
             'type' => 'keluar',
             'quantity' => 5,
+            'notes' => '',
         ])->assertRedirect();
+        $this->assertSame(9, $material->fresh()->stock);
+
+        $this->from(route('materials.show', $material))
+            ->post(route('materials.movements.store', $material), [
+                'type' => 'penyesuaian',
+                'quantity' => 8,
+            ])
+            ->assertSessionHasErrors('notes');
+        $this->from(route('materials.show', $material))
+            ->post(route('materials.movements.store', $material), [
+                'type' => 'penyesuaian',
+                'quantity' => 8,
+                'notes' => 'abc',
+            ])
+            ->assertSessionHasErrors('notes');
         $this->assertSame(9, $material->fresh()->stock);
 
         $this->from(route('materials.show', $material))
@@ -147,8 +163,17 @@ class MaterialStockTest extends TestCase
         Storage::disk('public')->assertExists($replacement->design_file_path);
         $this->assertSame('replacement.pdf', $replacement->design_file_name);
 
-        $this->get(route('orders.show', $order))->assertOk()->assertSee('Lihat Desain');
+        $this->get(route('orders.show', $order))
+            ->assertOk()
+            ->assertSee('Lihat Desain')
+            ->assertSee(asset('storage/'.$replacement->design_file_path), false);
         $this->get(route('orders.design.download', $order))->assertOk();
+
+        $replacement->update(['design_file_path' => "designs/{$order->id}/missing.pdf"]);
+        $this->put(route('orders.design.update', $order), [
+            'design_file' => UploadedFile::fake()->create('after-missing.pdf', 10, 'application/pdf'),
+        ])->assertRedirect(route('orders.show', $order));
+        Storage::disk('public')->assertExists($order->fresh()->design_file_path);
     }
 
     private function materialPayload(): array

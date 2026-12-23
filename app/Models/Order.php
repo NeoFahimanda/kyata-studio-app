@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 class Order extends Model
 {
@@ -83,28 +84,44 @@ class Order extends Model
     {
         $year = now()->format('Y');
         $prefix = "INV-{$year}-";
-        $nextNumber = static::where('invoice_number', 'like', $prefix.'%')
-            ->pluck('invoice_number')
-            ->map(fn (string $number) => (int) substr($number, strlen($prefix)))
-            ->max() + 1;
 
-        do {
-            $invoiceNumber = $prefix.str_pad((string) $nextNumber++, 3, '0', STR_PAD_LEFT);
-        } while (static::where('invoice_number', $invoiceNumber)->exists());
+        return DB::transaction(function () use ($prefix) {
+            $numbers = static::query()
+                ->where('invoice_number', 'like', $prefix.'%')
+                ->lockForUpdate()
+                ->pluck('invoice_number');
+            $nextNumber = ((int) $numbers
+                ->map(fn (string $number) => (int) substr($number, strlen($prefix)))
+                ->max()) + 1;
 
-        return $invoiceNumber;
+            do {
+                $invoiceNumber = $prefix.str_pad((string) $nextNumber++, 3, '0', STR_PAD_LEFT);
+            } while ($numbers->contains($invoiceNumber)
+                || static::where('invoice_number', $invoiceNumber)->exists());
+
+            return $invoiceNumber;
+        }, 3);
     }
 
     public static function generateCode(): string
     {
         $prefix = 'KYT-'.now()->format('Ymd').'-';
-        $sequence = static::whereDate('created_at', today())->count() + 1;
 
-        do {
-            $code = $prefix.str_pad((string) $sequence++, 2, '0', STR_PAD_LEFT);
-        } while (static::where('kode_order', $code)->exists());
+        return DB::transaction(function () use ($prefix) {
+            $codes = static::query()
+                ->where('kode_order', 'like', $prefix.'%')
+                ->lockForUpdate()
+                ->pluck('kode_order');
+            $sequence = ((int) $codes
+                ->map(fn (string $code) => (int) substr($code, strlen($prefix)))
+                ->max()) + 1;
 
-        return $code;
+            do {
+                $code = $prefix.str_pad((string) $sequence++, 2, '0', STR_PAD_LEFT);
+            } while ($codes->contains($code) || static::where('kode_order', $code)->exists());
+
+            return $code;
+        }, 3);
     }
 
     public function customer(): BelongsTo

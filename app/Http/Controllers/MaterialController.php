@@ -75,7 +75,9 @@ class MaterialController extends Controller
             'type' => ['required', Rule::in(StockMovement::TYPES)],
             'quantity' => ['required', 'integer', 'min:0', 'max:2147483647'],
             'reference' => ['nullable', 'string', 'max:255'],
-            'notes' => ['nullable', 'string', 'max:1000', 'required_if:type,penyesuaian', 'min:5'],
+            'notes' => $request->input('type') === 'penyesuaian'
+                ? ['required', 'string', 'min:5', 'max:1000']
+                : ['nullable', 'string', 'max:1000'],
         ]);
 
         if ($validated['type'] !== 'penyesuaian' && (int) $validated['quantity'] < 1) {

@@ -99,7 +99,7 @@
         @if ($order->design_file_path)
             <p class="design-file-name">{{ $order->design_file_name }}</p>
             <div class="order-tools">
-                <a class="btn btn-muted" href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($order->design_file_path) }}" target="_blank" rel="noopener">Lihat Desain</a>
+                <a class="btn btn-muted" href="{{ asset('storage/'.$order->design_file_path) }}" target="_blank" rel="noopener">Lihat Desain</a>
                 <a class="btn btn-muted" href="{{ route('orders.design.download', $order) }}">Unduh Desain</a>
             </div>
         @else

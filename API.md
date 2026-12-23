@@ -53,6 +53,11 @@ Endpoint laporan tersebut hanya dapat diakses admin.
 Petugas order diambil otomatis dari akun yang sedang login; `user_id` tidak
 perlu dikirim.
 
+Pada alur Web, form `orders.create` dapat memilih PIC melalui `user_id`, dan
+`PUT /orders/{id}/pic` mengubah PIC order yang sudah ada. Perilaku ini berbeda
+dari API: `POST /api/orders` tidak menerima `user_id` dan selalu memakai akun
+yang sedang login.
+
 `harga_deal` disalin dari `products.harga_satuan`. Server menghitung `total_harga`
 dan mengurangi `stok_bahan` dalam satu transaksi database. Jika stok kurang,
 server mengembalikan `422 Unprocessable Entity` dan rollback seluruh perubahan.
@@ -67,11 +72,13 @@ Transisi yang diizinkan:
 
 - `menunggu_dp` → `diproses` atau `dibatalkan`
 - `diproses` → `siap_diambil`
-- `siap_diambil` → `selesai`
+- `siap_diambil` → `dikirim` atau `selesai`
+- `dikirim` → `selesai`
 
-Saat order selesai, `tanggal_selesai` diisi tanggal hari ini. Pembatalan hanya
-diperbolehkan sebelum produksi dimulai dan mengembalikan stok semua item.
-Transisi tidak valid menghasilkan 422.
+Status `selesai` hanya diizinkan saat `payment_status === 'lunas'`; saat
+berhasil, `tanggal_selesai` diisi tanggal hari ini. Pembatalan hanya
+diperbolehkan dari `menunggu_dp` dan mengembalikan stok semua item. Transisi
+tidak valid atau penyelesaian sebelum lunas menghasilkan 422.
 
 ## Produk
 
@@ -92,3 +99,22 @@ dipakai pada order tidak dapat dihapus.
 
 Resource pelanggan menyediakan `nama`, `instansi_komunitas`, `email`,
 `nomor_telepon`, `alamat`, `tier`, dan `status`.
+
+## Checklist deploy STB
+
+Atur `.env` production sebelum deploy:
+
+```dotenv
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://fahimanda.my.id
+SESSION_DOMAIN=fahimanda.my.id
+```
+
+Setelah kode dan konfigurasi tersedia di STB, jalankan:
+
+```sh
+php artisan migrate --force
+php artisan storage:link
+php artisan optimize:clear
+```

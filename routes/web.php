@@ -37,11 +37,6 @@ Route::middleware('auth')->group(function () {
             ->name('materials.movements.store');
         Route::resource('products', ProductController::class)->except(['index', 'show']);
         Route::resource('categories', CategoryController::class)->except(['show']);
-        Route::prefix('admin')->group(function () {
-            Route::get('/info', function () {
-                return 'Halaman Informasi Admin Kyata Art Studio';
-            })->name('admin.info');
-        });
     });
 
     Route::resource('products', ProductController::class)->only(['index', 'show']);
