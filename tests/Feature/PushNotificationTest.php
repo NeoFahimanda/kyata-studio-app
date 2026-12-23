@@ -44,6 +44,12 @@ class PushNotificationTest extends TestCase
             'endpoint' => 'https://fcm.googleapis.com/fcm/send/subscription',
             'keys' => ['p256dh' => 'invalid key', 'auth' => 'token'],
         ])->assertUnprocessable()->assertJsonValidationErrors('keys.p256dh');
+
+        config()->set('webpush.vapid.public_key', null);
+        config()->set('webpush.vapid.private_key', null);
+        $this->postJson(route('push.test'))
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'Konfigurasi VAPID belum lengkap. Administrator harus mengatur public dan private key.');
     }
 
     public function test_user_can_create_update_and_remove_only_their_push_subscription(): void
@@ -87,6 +93,8 @@ class PushNotificationTest extends TestCase
     public function test_user_can_send_a_test_push_only_to_their_subscriptions(): void
     {
         Notification::fake();
+        config()->set('webpush.vapid.public_key', 'test-public-key');
+        config()->set('webpush.vapid.private_key', 'test-private-key');
         $user = User::factory()->create();
         $otherUser = User::factory()->create();
         $this->addSubscription($user, 'test-user');

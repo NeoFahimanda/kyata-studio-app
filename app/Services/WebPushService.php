@@ -9,6 +9,12 @@ use Throwable;
 
 class WebPushService
 {
+    public function isConfigured(): bool
+    {
+        return filled(config('webpush.vapid.public_key'))
+            && filled(config('webpush.vapid.private_key'));
+    }
+
     public function sendToUsers(iterable $userIds, array $payload): void
     {
         $userIds = collect($userIds)->filter()->unique()->values()->all();

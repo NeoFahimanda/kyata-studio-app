@@ -49,6 +49,12 @@ class PushSubscriptionController extends Controller
 
     public function test(Request $request, WebPushService $webPushService)
     {
+        if (! $webPushService->isConfigured()) {
+            return response()->json([
+                'message' => 'Konfigurasi VAPID belum lengkap. Administrator harus mengatur public dan private key.',
+            ], 422);
+        }
+
         if (! $request->user()->pushSubscriptions()->exists()) {
             return response()->json([
                 'message' => 'Aktifkan notifikasi pada browser ini terlebih dahulu.',

@@ -104,6 +104,7 @@
             const send = async (url, method, body) => {
                 const response = await fetch(url, {
                     method,
+                    credentials: 'same-origin',
                     headers: {
                         'Accept': 'application/json',
                         'Content-Type': 'application/json',
